@@ -10,11 +10,12 @@
     "build:dev": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vue-tsc && vite build --minify false --mode development",
     "type:check": "vue-tsc --noEmit --skipLibCheck",
     "preview": "vite preview",
-    "lint:eslint": "eslint --fix --ext .js,.ts,.vue,.tsx ./src ./bindings",
-    "lint:prettier": "prettier --write \"{src,bindings}/**/*.{js,ts,json,tsx,css,less,scss,vue,html,md}\"",
+    "lint:eslint": "eslint --fix --ext .js,.ts,.vue,.tsx ./src",
+    "fix:bindings": "node scripts/strip-binding-extensions.mjs",
+    "lint:prettier": "prettier --write \"src/**/*.{js,ts,json,tsx,css,less,scss,vue,html,md}\"",
     "lint:stylelint": "stylelint --cache --fix \"**/*.{vue,less,postcss,css,scss}\" --cache --cache-location node_modules/.cache/stylelint/",
     "lint:lint-staged": "lint-staged",
-    "lint": "pnpm lint:lint-staged &&  pnpm lint:prettier && pnpm lint:stylelint && pnpm type:check && pnpm lint:eslint"
+    "lint": "pnpm fix:bindings && pnpm lint:lint-staged &&  pnpm lint:prettier && pnpm lint:stylelint && pnpm type:check && pnpm lint:eslint"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -50,6 +51,7 @@
     "stylelint-config-standard": "^41.1.0",
     "stylelint-config-standard-scss": "^18.0.0",
     "stylelint-order": "^8.1.3",
+    "terser": "^5.51.4",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0",

@@ -264,11 +264,12 @@ tasks:
       - go.mod
       - go.sum
     generates:
-      - frontend/bindings/**/*
+      - frontend/src/bindings/**/*
     cmds:
       # Bindings are generated from the Go AST; CGO is disabled so the NDK
       # is not required for this step
-      - wails3 generate bindings -f '-tags android' -clean=true
+      - wails3 generate bindings -f '-tags android' -clean=true -d frontend/src/bindings
+      - node '{{.ROOT_DIR}}/frontend/scripts/strip-binding-extensions.mjs'
     env:
       GOOS: android
       CGO_ENABLED: 0
