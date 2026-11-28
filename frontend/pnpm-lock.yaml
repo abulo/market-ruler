@@ -102,9 +102,6 @@ importers:
       stylelint-order:
         specifier: ^8.1.3
         version: 8.1.3(stylelint@18.1.0)
-      terser:
-        specifier: ^5.51.4
-        version: 5.51.4
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -2639,6 +2636,7 @@ snapshots:
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
+    optional: true
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
@@ -3155,7 +3153,8 @@ snapshots:
       node-releases: 2.0.66
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
-  buffer-from@1.1.2: {}
+  buffer-from@1.1.2:
+    optional: true
 
   bundle-name@4.1.1:
     dependencies:
@@ -3185,7 +3184,8 @@ snapshots:
 
   colord@2.14.1: {}
 
-  commander@2.20.3: {}
+  commander@2.20.3:
+    optional: true
 
   conventional-changelog-angular@9.4.0:
     dependencies:
@@ -3841,8 +3841,10 @@ snapshots:
     dependencies:
       buffer-from: 1.1.2
       source-map: 0.6.1
+    optional: true
 
-  source-map@0.6.1: {}
+  source-map@0.6.1:
+    optional: true
 
   string-argv@0.4.0: {}
 
@@ -3965,6 +3967,7 @@ snapshots:
       acorn: 8.19.0
       commander: 2.20.3
       source-map-support: 0.5.21
+    optional: true
 
   tinyexec@1.4.0: {}
 

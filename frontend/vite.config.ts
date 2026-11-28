@@ -19,15 +19,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    // minify: 'esbuild',
-    // esbuild 打包更快，但是不能去除 console.log，terser打包慢，但能去除 console.log
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true,
-      },
-    },
+    // Vite 8 默认用 Oxc 压缩（Rolldown 打包），无需额外依赖；terser/esbuild 仅作为可选替代
+    minify: 'oxc',
     // 禁用 gzip 压缩大小报告，可略微减少打包时间
     reportCompressedSize: false,
     // 规定触发警告的 chunk 大小
@@ -35,6 +28,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 4000,
     rollupOptions: {
       output: {
+        // Oxc 压缩细节：生产构建去掉 console.* 与 debugger
+        minify: {
+          compress: {
+            dropConsole: true,
+            dropDebugger: true,
+          },
+        },
         // Static resource classification and packaging
         chunkFileNames: 'assets/js/[name]-[hash].js',
         entryFileNames: 'assets/js/[name]-[hash].js',
