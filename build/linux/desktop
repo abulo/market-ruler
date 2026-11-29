@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
 Name=My Product
-Comment=A MarketRuler application
+Comment=A market-ruler application
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/marketruler %u
+Exec=/usr/local/bin/market-ruler %u
 Terminal=false
 Type=Application
-Icon=marketruler
+Icon=market-ruler
 Categories=Utility;
-StartupWMClass=marketruler
+StartupWMClass=market-ruler
 
- 
+

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>marketruler</string>
+    <string>market-ruler</string>
     <key>CFBundleIdentifier</key>
-    <string>com.abulo.marketruler</string>
+    <string>com.abulo.market-ruler</string>
     <key>CFBundleName</key>
     <string>My Product</string>
     <key>CFBundleDisplayName</key>
@@ -46,15 +46,15 @@
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
-    
-    
+
+
     <key>NSHumanReadableCopyright</key>
     <string>© 2026, quant</string>
-    
-    
+
+
     <key>CFBundleGetInfoString</key>
     <string>This is a comment</string>
-    
+
     <!--
       Privacy usage descriptions. iOS hard-crashes (and the App Store rejects the
       build) the moment a permission-gated API is called without the matching

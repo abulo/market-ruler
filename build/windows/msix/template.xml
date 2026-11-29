@@ -8,9 +8,9 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="marketruler"
+        Path="market-ruler"
         Arguments=""
-        InstallLocation="C:\Program Files\quant\My Product">
+        InstallLocation="C:\Program Files\market-ruler">
     </Installer>
     <PackageInformation
         PackageName="My Product"
@@ -18,19 +18,19 @@
         PublisherName="CN=quant"
         PublisherDisplayName="quant"
         Version="0.1.0.0"
-        PackageDescription="A MarketRuler application">
+        PackageDescription="A market-ruler application">
         <Capabilities>
             <Capability Name="runFullTrust" />
-            
+
         </Capabilities>
         <Applications>
             <Application
-                Id="com.abulo.marketruler"
-                Description="A MarketRuler application"
+                Id="com.abulo.market-ruler"
+                Description="A market-ruler application"
                 DisplayName="My Product"
-                ExecutableName="marketruler"
+                ExecutableName="market-ruler"
                 EntryPoint="Windows.FullTrustApplication">
-                
+
             </Application>
         </Applications>
         <Resources>
@@ -43,11 +43,11 @@
             <Framework>false</Framework>
             <DisplayName>My Product</DisplayName>
             <PublisherDisplayName>quant</PublisherDisplayName>
-            <Description>A MarketRuler application</Description>
+            <Description>A market-ruler application</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="marketruler.msix" />
+    <SaveLocation PackagePath="market-ruler.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>

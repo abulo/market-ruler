@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>marketruler</string>
+    <string>market-ruler</string>
     <key>CFBundleIdentifier</key>
-    <string>com.abulo.marketruler.dev</string>
+    <string>com.abulo.market-ruler.dev</string>
     <key>CFBundleName</key>
     <string>My Product (Dev)</string>
     <key>CFBundleDisplayName</key>
@@ -49,13 +49,13 @@
     <!-- Development mode enabled -->
     <key>WailsDevelopmentMode</key>
     <true/>
-    
+
     <key>NSHumanReadableCopyright</key>
     <string>© 2026, quant</string>
-    
-    
+
+
     <key>CFBundleGetInfoString</key>
     <string>This is a comment</string>
-    
+
 </dict>
 </plist>

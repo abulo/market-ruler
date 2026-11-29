@@ -19,7 +19,7 @@ func init() {
 func main() {
 
 	app := application.New(application.Options{
-		Name:        "MarketRuler",
+		Name:        "market-ruler",
 		Description: "A demo of using raw HTML & CSS",
 		Services: []application.Service{
 			application.NewService(&GreetService{}),
