@@ -10,6 +10,7 @@ import (
 	"embed"
 	"log"
 	"market-ruler/backend/initial"
+	"market-ruler/backend/pkg/migrator"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -29,13 +30,11 @@ func init() {
 
 	// 初始化用户数据目录（$HOME/market-ruler/data、logs）与 SQLite / DuckDB 连接
 	initial.MustGet()
+	migrator.Migrate()
 }
 
 // main 创建并运行应用实例，直至窗口关闭。
 func main() {
-
-	// fmt.Println(initial.Global.Proxy().GetSQLite())
-
 	// 应用级配置：名称、描述、暴露给前端的 Go 服务，以及内嵌资源的静态文件处理器
 	app := application.New(application.Options{
 		Name:        "market-ruler",
