@@ -1,15 +1,26 @@
 package initial
 
 import (
+	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
+	"time"
 
+	"github.com/alifiroozi80/duckdb"
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 // AppName 用户数据根目录名称
 const AppName = "market-ruler"
+
+const (
+	GroupSQLite = "sqlite"
+	GroupDuck   = "duck"
+)
 
 // Paths 全部路径预计算，初始化后仅内存读取，无重复系统调用
 type Paths struct {
@@ -28,28 +39,92 @@ type Manager struct {
 	initErr    error
 }
 
-// DBProxy 数据库实例代理池；启动阶段Set注册，运行时只读Get；并发安全
-type DBProxy struct {
+// Proxy 数据库实例代理池；启动阶段Set注册，运行阶段只读访问，并发安全
+type Proxy struct {
 	m sync.Map // key:group(string), value:*gorm.DB
 }
 
-// NewDBProxy 创建数据库代理池
-func NewDBProxy() *DBProxy {
-	return &DBProxy{}
+// NewProxy 创建数据库代理池
+func NewProxy() *Proxy {
+	return &Proxy{}
 }
 
-// Set 按分组保存db实例，程序启动阶段调用
-func (p *DBProxy) Set(group string, db *gorm.DB) {
+// Set 按分组保存db实例，仅程序启动阶段调用
+func (p *Proxy) Set(group string, db *gorm.DB) {
 	p.m.Store(group, db)
 }
 
 // Get 获取分组db实例；不存在返回nil
-func (p *DBProxy) Get(group string) *gorm.DB {
+func (p *Proxy) Get(group string) *gorm.DB {
 	val, ok := p.m.Load(group)
 	if !ok {
 		return nil
 	}
 	return val.(*gorm.DB)
+}
+
+// GetSQLite 快捷获取sqlite实例
+func (p *Proxy) GetSQLite() *gorm.DB {
+	return p.Get(GroupSQLite)
+}
+
+// GetDuck 快捷获取duckdb实例
+func (p *Proxy) GetDuck() *gorm.DB {
+	return p.Get(GroupDuck)
+}
+
+// IsEmbeddedDuckDBAvailable 判断【程序内部嵌入式duckdb】是否初始化成功
+// 业务层优先使用此方法；编译需要CGO_ENABLED=1；不等于系统安装了duckdb cli
+func (p *Proxy) IsEmbeddedDuckDBAvailable() bool {
+	return p.GetDuck() != nil
+}
+
+// CloseAll 关闭所有底层数据库连接，程序退出调用
+func (p *Proxy) CloseAll() error {
+	var firstErr error
+	for _, g := range []string{GroupSQLite, GroupDuck} {
+		db := p.Get(g)
+		if db == nil {
+			continue
+		}
+		sqlDB, err := db.DB()
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		if err = sqlDB.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
+}
+
+// IsSystemDuckDBInstalled 检测操作系统是否安装 DuckDB CLI客户端
+// 使用 exec.LookPath，不fork子进程，性能更高；参考文档：https://duckdb.org.cn/install
+// 注意：本项目使用嵌入式duckdb，不依赖系统cli，此函数仅用于信息展示
+func IsSystemDuckDBInstalled() bool {
+	_, err := exec.LookPath("duckdb")
+	return err == nil
+}
+
+// IsSystemRedisInstalled 检测系统是否存在 redis‑cli 可执行客户端
+// 仅代表安装了redis客户端，不代表redis‑server服务已经启动运行
+func IsSystemRedisInstalled() bool {
+	_, err := exec.LookPath("redis‑cli")
+	return err == nil
+}
+
+// IsRedisServiceReachable TCP探测redis服务是否可连通（业务实际判断用）
+// addr 示例 "127.0.0.1:6379"，timeout 连接超时
+func IsRedisServiceReachable(addr string, timeout time.Duration) bool {
+	conn, err := net.DialTimeout("tcp", addr, timeout)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 var global Manager
@@ -107,4 +182,38 @@ func (m *Manager) init() {
 	m.paths.LogDir = filepath.Join(userRoot, "logs")
 	m.paths.SQLitePath = filepath.Join(m.paths.DataDir, "stock.db")
 	m.paths.DuckPath = filepath.Join(m.paths.DataDir, "duck.db")
+}
+
+// InitDB 初始化 sqlite + duckdb gorm实例，注册进 Proxy
+// 调用前必须先执行 MustGet() + EnsureDir()
+// 注意：duckdb第三方dialector，禁止AutoMigrate，建表使用原生SQL Exec；编译需要 CGO_ENABLED=1
+func InitDB(proxy *Proxy, paths Paths) error {
+	// SQLite
+	sqliteDB, err := gorm.Open(sqlite.Open(paths.SQLitePath), &gorm.Config{
+		DisableForeignKeyConstraintWhenMigrating: true,
+		Logger:                                   logger.Default.LogMode(logger.Info),
+	})
+	if err != nil {
+		return err
+	}
+	proxy.Set(GroupSQLite, sqliteDB)
+
+	// DuckDB github.com/alifiroozi80/duckdb gorm dialector
+	duckDB, err := gorm.Open(duckdb.Open(paths.DuckPath), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Info),
+	})
+	if err != nil {
+		return err
+	}
+
+	rawDuck, err := duckDB.DB()
+	if err != nil {
+		return err
+	}
+	// 嵌入式duckdb限制连接池数量
+	rawDuck.SetMaxOpenConns(2)
+	rawDuck.SetMaxIdleConns(1)
+
+	proxy.Set(GroupDuck, duckDB)
+	return nil
 }
