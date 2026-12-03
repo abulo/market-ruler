@@ -1,0 +1,5 @@
+{
+  "Replace": {
+    "/Users/abulo/WorkSpace/work/go/MarketRuler/main_android.gen.go": "/Users/abulo/WorkSpace/work/go/MarketRuler/build/android/gen/main_android.gen.go"
+  }
+}
