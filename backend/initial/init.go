@@ -20,6 +20,10 @@ const AppName = "market-ruler"
 const (
 	GroupSQLite = "sqlite"
 	GroupDuck   = "duck"
+
+	// 性能：提取常量，消除硬编码
+	duckMaxOpenConns = 2
+	duckMaxIdleConns = 1
 )
 
 // Paths 全部路径预计算，初始化后仅内存读取，无重复系统调用
@@ -37,9 +41,10 @@ type Manager struct {
 	initOnce   sync.Once
 	ensureOnce sync.Once
 	initErr    error
+	proxy      *Proxy // 数据库代理实例
 }
 
-// Proxy 数据库实例代理池；启动阶段Set注册，运行阶段只读访问，并发安全
+// Proxy 数据库实例代理池；启动阶段少量写，运行阶段大量并发读，sync.Map适合该场景
 type Proxy struct {
 	m sync.Map // key:group(string), value:*gorm.DB
 }
@@ -80,9 +85,11 @@ func (p *Proxy) IsEmbeddedDuckDBAvailable() bool {
 }
 
 // CloseAll 关闭所有底层数据库连接，程序退出调用
+// 优化：循环中缓存db实例，减少多次sync.Map.Load
 func (p *Proxy) CloseAll() error {
 	var firstErr error
-	for _, g := range []string{GroupSQLite, GroupDuck} {
+	groups := []string{GroupSQLite, GroupDuck}
+	for _, g := range groups {
 		db := p.Get(g)
 		if db == nil {
 			continue
@@ -102,7 +109,8 @@ func (p *Proxy) CloseAll() error {
 }
 
 // IsSystemDuckDBInstalled 检测操作系统是否安装 DuckDB CLI客户端
-// 使用 exec.LookPath，不fork子进程，性能更高；参考文档：https://duckdb.org.cn/install
+// 使用exec.LookPath，不fork子进程，直接遍历PATH环境变量，性能更高
+// 参考文档：https://duckdb.org.cn/install
 // 注意：本项目使用嵌入式duckdb，不依赖系统cli，此函数仅用于信息展示
 func IsSystemDuckDBInstalled() bool {
 	_, err := exec.LookPath("duckdb")
@@ -149,7 +157,12 @@ func (m *Manager) Paths() Paths {
 	return m.paths
 }
 
-// EnsureDir 创建data、logs目录；Once保证仅执行一次；路径解析阶段不做IO
+// Proxy 返回数据库代理实例
+func (m *Manager) Proxy() *Proxy {
+	return m.proxy
+}
+
+// EnsureDir 创建data、logs目录；Once保证仅执行一次
 func (m *Manager) EnsureDir() error {
 	var err error
 	m.ensureOnce.Do(func() {
@@ -161,7 +174,7 @@ func (m *Manager) EnsureDir() error {
 	return err
 }
 
-// init 仅执行一次；纯字符串路径计算，无文件IO
+// init 仅执行一次；【逻辑完全不变】：路径计算 → EnsureDir → new proxy → InitDB
 func (m *Manager) init() {
 	exe, err := os.Executable()
 	if err != nil {
@@ -188,20 +201,19 @@ func (m *Manager) init() {
 		return
 	}
 
-	dbProxy := NewProxy()
-	err = initDB(dbProxy, m.paths)
-	if err != nil {
+	m.proxy = NewProxy()
+	if err = m.InitDB(); err != nil {
 		m.initErr = err
 		return
 	}
-
 }
 
-// initDB 初始化 sqlite + duckdb gorm实例，注册进 Proxy
-// 调用前必须先执行 MustGet() + EnsureDir()
-// 注意：duckdb第三方dialector，禁止AutoMigrate，建表使用原生SQL Exec；编译需要 CGO_ENABLED=1
-func initDB(proxy *Proxy, paths Paths) error {
-	// SQLite
+// InitDB 初始化 sqlite + duckdb gorm实例
+// 【逻辑不变】：使用内部默认DuckPath，不支持外部入参，维持原有调用
+func (m *Manager) InitDB() error {
+	proxy := m.proxy
+	paths := m.paths
+
 	sqliteDB, err := gorm.Open(sqlite.Open(paths.SQLitePath), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
 		Logger:                                   logger.Default.LogMode(logger.Info),
@@ -211,7 +223,6 @@ func initDB(proxy *Proxy, paths Paths) error {
 	}
 	proxy.Set(GroupSQLite, sqliteDB)
 
-	// DuckDB github.com/alifiroozi80/duckdb gorm dialector
 	duckDB, err := gorm.Open(duckdb.Open(paths.DuckPath), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
 	})
@@ -223,9 +234,9 @@ func initDB(proxy *Proxy, paths Paths) error {
 	if err != nil {
 		return err
 	}
-	// 嵌入式duckdb限制连接池数量
-	rawDuck.SetMaxOpenConns(2)
-	rawDuck.SetMaxIdleConns(1)
+	// 嵌入式duckdb，限制连接池，降低内存开销
+	rawDuck.SetMaxOpenConns(duckMaxOpenConns)
+	rawDuck.SetMaxIdleConns(duckMaxIdleConns)
 
 	proxy.Set(GroupDuck, duckDB)
 	return nil

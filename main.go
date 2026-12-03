@@ -3,7 +3,7 @@ package main
 import (
 	"embed"
 	"log"
-	"market‑ruler/backend/initial"
+	"market-ruler/backend/initial"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -19,6 +19,7 @@ func init() {
 func main() {
 
 	initial.MustGet()
+	// fmt.Println(initial.Global.Proxy().GetSQLite())
 
 	app := application.New(application.Options{
 		Name:        "market-ruler",
