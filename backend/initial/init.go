@@ -127,12 +127,12 @@ func IsRedisServiceReachable(addr string, timeout time.Duration) bool {
 	return true
 }
 
-var global Manager
+var Global Manager
 
 // Get 获取路径管理器，懒加载；错误通过 m.initErr 判断
 func Get() *Manager {
-	global.initOnce.Do(global.init)
-	return &global
+	Global.initOnce.Do(Global.init)
+	return &Global
 }
 
 // MustGet 启动阶段使用，初始化失败直接panic
