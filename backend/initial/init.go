@@ -181,13 +181,26 @@ func (m *Manager) init() {
 	m.paths.DataDir = filepath.Join(userRoot, "data")
 	m.paths.LogDir = filepath.Join(userRoot, "logs")
 	m.paths.SQLitePath = filepath.Join(m.paths.DataDir, "stock.db")
-	m.paths.DuckPath = filepath.Join(m.paths.DataDir, "duck.db")
+	m.paths.DuckPath = filepath.Join(m.paths.DataDir, "duck.ddb")
+
+	if err = m.EnsureDir(); err != nil {
+		m.initErr = err
+		return
+	}
+
+	dbProxy := NewProxy()
+	err = initDB(dbProxy, m.paths)
+	if err != nil {
+		m.initErr = err
+		return
+	}
+
 }
 
-// InitDB 初始化 sqlite + duckdb gorm实例，注册进 Proxy
+// initDB 初始化 sqlite + duckdb gorm实例，注册进 Proxy
 // 调用前必须先执行 MustGet() + EnsureDir()
 // 注意：duckdb第三方dialector，禁止AutoMigrate，建表使用原生SQL Exec；编译需要 CGO_ENABLED=1
-func InitDB(proxy *Proxy, paths Paths) error {
+func initDB(proxy *Proxy, paths Paths) error {
 	// SQLite
 	sqliteDB, err := gorm.Open(sqlite.Open(paths.SQLitePath), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
