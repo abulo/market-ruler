@@ -2,8 +2,8 @@ package main
 
 import (
 	"embed"
-
 	"log"
+	"market‑ruler/backend/initial"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -17,6 +17,8 @@ func init() {
 }
 
 func main() {
+
+	initial.MustGet()
 
 	app := application.New(application.Options{
 		Name:        "market-ruler",
