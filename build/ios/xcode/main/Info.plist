@@ -7,9 +7,9 @@
     <key>CFBundleIdentifier</key>
     <string>com.mycompany.myproduct</string>
     <key>CFBundleName</key>
-    <string>My Product</string>
+    <string>Market Ruler</string>
     <key>CFBundleDisplayName</key>
-    <string>My Product</string>
+    <string>Market Ruler</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -46,15 +46,15 @@
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
-    
-    
+
+
     <key>NSHumanReadableCopyright</key>
     <string>(c) 2025, My Company</string>
-    
-    
+
+
     <key>CFBundleGetInfoString</key>
     <string>Some Product Comments</string>
-    
+
     <!--
       Privacy usage descriptions. iOS hard-crashes (and the App Store rejects the
       build) the moment a permission-gated API is called without the matching

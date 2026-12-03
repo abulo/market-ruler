@@ -1,3 +1,9 @@
+// Package initial 负责应用启动期的基础设施初始化：计算标准目录、创建目录、
+// 建立 SQLite 与嵌入式 DuckDB 的 GORM 连接，并以全局单例（Global）供业务层取用。
+//
+// 目录约定：程序资源随可执行文件走（Paths.Base），用户数据统一落在
+// $HOME/market-ruler/{data,logs}，卸载应用时删除该目录即可清理全部数据。
+// 初始化只执行一次（sync.Once），并发调用 Get/MustGet 是安全的。
 package initial
 
 import (
@@ -18,10 +24,13 @@ import (
 const AppName = "market-ruler"
 
 const (
+	// GroupSQLite sqlite 在代理池中的分组键
 	GroupSQLite = "sqlite"
-	GroupDuck   = "duck"
+	// GroupDuck 嵌入式 duckdb 在代理池中的分组键
+	GroupDuck = "duck"
 
 	// 性能：提取常量，消除硬编码
+	// 嵌入式 duckdb 连接池上限压到 2/1，避免多连接各自持有内存导致占用膨胀
 	duckMaxOpenConns = 2
 	duckMaxIdleConns = 1
 )
@@ -37,11 +46,11 @@ type Paths struct {
 
 // Manager 路径管理器，懒加载，并发安全
 type Manager struct {
-	paths      Paths
-	initOnce   sync.Once
-	ensureOnce sync.Once
-	initErr    error
-	proxy      *Proxy // 数据库代理实例
+	paths      Paths     // 预计算后的路径集合，只读
+	initOnce   sync.Once // 保证 init 只执行一次
+	ensureOnce sync.Once // 保证目录创建只执行一次
+	initErr    error     // init 失败原因，Get 后由调用方判断
+	proxy      *Proxy    // 数据库代理实例
 }
 
 // Proxy 数据库实例代理池；启动阶段少量写，运行阶段大量并发读，sync.Map适合该场景
@@ -175,7 +184,9 @@ func (m *Manager) EnsureDir() error {
 }
 
 // init 仅执行一次；【逻辑完全不变】：路径计算 → EnsureDir → new proxy → InitDB
+// 任一步失败都会写入 initErr 并终止后续步骤，错误由 Get/MustGet 透出。
 func (m *Manager) init() {
+	// 步骤 1：可执行文件所在目录，用于读取程序自带资源（图标、模板等）
 	exe, err := os.Executable()
 	if err != nil {
 		m.initErr = err
@@ -183,6 +194,7 @@ func (m *Manager) init() {
 	}
 	exeBase := filepath.Dir(exe)
 
+	// 步骤 2：用户主目录 → $HOME/market-ruler，作为全部用户数据的根
 	userHome, err := os.UserHomeDir()
 	if err != nil {
 		m.initErr = err
@@ -190,17 +202,20 @@ func (m *Manager) init() {
 	}
 	userRoot := filepath.Join(userHome, AppName)
 
+	// 步骤 3：一次性算好所有路径，运行期只读内存字段，避免重复系统调用
 	m.paths.Base = exeBase
 	m.paths.DataDir = filepath.Join(userRoot, "data")
 	m.paths.LogDir = filepath.Join(userRoot, "logs")
 	m.paths.SQLitePath = filepath.Join(m.paths.DataDir, "stock.db")
 	m.paths.DuckPath = filepath.Join(m.paths.DataDir, "duck.ddb")
 
+	// 步骤 4：目录必须先存在，否则 sqlite/duckdb 打开文件会直接失败
 	if err = m.EnsureDir(); err != nil {
 		m.initErr = err
 		return
 	}
 
+	// 步骤 5：建立数据库代理并初始化 sqlite / duckdb 连接
 	m.proxy = NewProxy()
 	if err = m.InitDB(); err != nil {
 		m.initErr = err
@@ -214,6 +229,8 @@ func (m *Manager) InitDB() error {
 	proxy := m.proxy
 	paths := m.paths
 
+	// sqlite 为业务主库：单文件、低并发写；迁移阶段由 GORM 建表，
+	// 关闭外键约束检查以兼容历史表结构，logger.Info 便于开发期观察 SQL
 	sqliteDB, err := gorm.Open(sqlite.Open(paths.SQLitePath), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
 		Logger:                                   logger.Default.LogMode(logger.Info),
@@ -223,6 +240,7 @@ func (m *Manager) InitDB() error {
 	}
 	proxy.Set(GroupSQLite, sqliteDB)
 
+	// 嵌入式 duckdb 用于分析型查询（列存、聚合快），与 sqlite 并存互不影响
 	duckDB, err := gorm.Open(duckdb.Open(paths.DuckPath), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
 	})
