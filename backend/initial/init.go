@@ -4,21 +4,23 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"gorm.io/gorm"
 )
 
-// AppName 应用名称，用来构造用户数据根目录
+// AppName 用户数据根目录名称
 const AppName = "market-ruler"
 
-// Paths 预计算全部路径，一次解析，后续仅内存读取
+// Paths 全部路径预计算，初始化后仅内存读取，无重复系统调用
 type Paths struct {
-	Base       string // Base exe所在目录，用于读取程序自带资源
+	Base       string // Base exe所在目录，读取程序自带资源
 	DataDir    string // DataDir $HOME/AppName/data 用户数据目录
 	LogDir     string // LogDir $HOME/AppName/logs 日志目录
 	SQLitePath string // SQLitePath sqlite数据库完整路径
 	DuckPath   string // DuckPath duckdb数据库完整路径
 }
 
-// Manager 路径管理器单例；懒加载、并发安全
+// Manager 路径管理器，懒加载，并发安全
 type Manager struct {
 	paths      Paths
 	initOnce   sync.Once
@@ -26,15 +28,39 @@ type Manager struct {
 	initErr    error
 }
 
+// DBProxy 数据库实例代理池；启动阶段Set注册，运行时只读Get；并发安全
+type DBProxy struct {
+	m sync.Map // key:group(string), value:*gorm.DB
+}
+
+// NewDBProxy 创建数据库代理池
+func NewDBProxy() *DBProxy {
+	return &DBProxy{}
+}
+
+// Set 按分组保存db实例，程序启动阶段调用
+func (p *DBProxy) Set(group string, db *gorm.DB) {
+	p.m.Store(group, db)
+}
+
+// Get 获取分组db实例；不存在返回nil
+func (p *DBProxy) Get(group string) *gorm.DB {
+	val, ok := p.m.Load(group)
+	if !ok {
+		return nil
+	}
+	return val.(*gorm.DB)
+}
+
 var global Manager
 
-// Get 获取管理器，懒加载。初始化失败可通过 m.initErr 判断
+// Get 获取路径管理器，懒加载；错误通过 m.initErr 判断
 func Get() *Manager {
 	global.initOnce.Do(global.init)
 	return &global
 }
 
-// MustGet 启动期使用，初始化失败直接panic
+// MustGet 启动阶段使用，初始化失败直接panic
 func MustGet() *Manager {
 	m := Get()
 	if m.initErr != nil {
@@ -43,12 +69,12 @@ func MustGet() *Manager {
 	return m
 }
 
-// Paths 返回预计算的路径集合
+// Paths 返回预计算路径集合
 func (m *Manager) Paths() Paths {
 	return m.paths
 }
 
-// EnsureDir 创建数据、日志目录；仅执行一次；解析阶段不创建任何目录
+// EnsureDir 创建data、logs目录；Once保证仅执行一次；路径解析阶段不做IO
 func (m *Manager) EnsureDir() error {
 	var err error
 	m.ensureOnce.Do(func() {
@@ -60,7 +86,7 @@ func (m *Manager) EnsureDir() error {
 	return err
 }
 
-// init 只执行一次，纯路径字符串计算，无IO
+// init 仅执行一次；纯字符串路径计算，无文件IO
 func (m *Manager) init() {
 	exe, err := os.Executable()
 	if err != nil {
