@@ -7,12 +7,15 @@ import (
 )
 
 func Migrate() error {
-	if err := initial.Global.Proxy().GetSQLite().AutoMigrate(&model.Stock{}); err != nil {
-		log.Printf("AutoMigrate stock 失败: %v", err)
-		return err
-	}
-	if err := initial.Global.Proxy().GetSQLite().AutoMigrate(&model.StockExt{}); err != nil {
-		log.Printf("AutoMigrate stock_ext 失败: %v", err)
+	if err := initial.Global.Proxy().GetSQLite().AutoMigrate(
+		&model.Stock{},
+		&model.StockExt{},
+		&model.Area{},
+		&model.Industry{},
+		&model.StockArea{},
+		&model.StockIndustry{},
+	); err != nil {
+		log.Printf("AutoMigrate 失败: %v", err)
 		return err
 	}
 	return nil

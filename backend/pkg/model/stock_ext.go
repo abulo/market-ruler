@@ -5,7 +5,7 @@ import "market-ruler/backend/pkg/null"
 // StockExt 股票扩展 stock_ext
 type StockExt struct {
 	Id            *int64        `gorm:"primaryKey;autoIncrement;column:id;type:int;not null;comment:编号" json:"id"`
-	Symbol        *string       `gorm:"column:symbol;type:string;size:64;index:uniq_stock_ext_symbol,unique;not null;comment:股票代码" json:"symbol"`
+	Symbol        *string       `gorm:"column:symbol;type:string;size:64;index:uniq_stock_ext,unique;not null;comment:股票代码" json:"symbol"`
 	Py            null.String   `gorm:"column:py;type:string;size:64;comment:拼音" json:"py"`
 	Country       null.String   `gorm:"column:country;type:string;comment:国家" json:"country"`
 	Exchange      null.String   `gorm:"column:exchange;type:string;comment:交易所" json:"exchange"`
@@ -24,10 +24,12 @@ type StockExt struct {
 	Address       null.String   `gorm:"column:address;type:string;comment:地址" json:"address"`
 	Phone         null.String   `gorm:"column:phone;type:string;comment:电话" json:"phone"`
 	Price         null.Float64  `gorm:"column:price;type:float;comment:IPO价格" json:"price"`
-	Creator       null.String   `gorm:"column:creator;type:string;comment:创建人" json:"creator"`
-	CreateTime    null.DateTime `gorm:"column:create_time;type:datetime;comment:创建时间" json:"createTime"`
-	Updater       null.String   `gorm:"column:updater;type:string;comment:更新人" json:"updater"`
-	UpdateTime    null.DateTime `gorm:"column:update_time;type:datetime;comment:更新时间" json:"updateTime"`
+	// AreaId        null.Int64    `gorm:"column:area_id;type:int;comment:地区" json:"areaId,omitempty"`
+	// IndustryId    null.Int64    `gorm:"column:industry_id;type:int;comment:行业" json:"industryId,omitempty"`
+	Creator    null.String   `gorm:"column:creator;type:string;comment:创建人" json:"creator"`
+	CreateTime null.DateTime `gorm:"column:create_time;type:datetime;comment:创建时间" json:"createTime"`
+	Updater    null.String   `gorm:"column:updater;type:string;comment:更新人" json:"updater"`
+	UpdateTime null.DateTime `gorm:"column:update_time;type:datetime;comment:更新时间" json:"updateTime"`
 }
 
 func (StockExt) TableName() string {
