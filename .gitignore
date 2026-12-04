@@ -6,3 +6,9 @@ frontend/node_modules
 
 # Wails 自动生成的 Go 绑定代码：由 `wails3 generate bindings -d frontend/src/bindings` 产出，不纳入版本控制
 frontend/src/bindings
+
+# Wails 打包时自动下载的 WebView2 引导程序，不入库
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+
+# Linux 打包时由 task 生成的 .desktop 文件
+build/linux/market-ruler.desktop
