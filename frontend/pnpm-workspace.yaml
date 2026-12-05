@@ -1,17 +1,8 @@
-allowBuilds:
-  '@parcel/watcher': true
 minimumReleaseAgeExclude:
-  - '@commitlint/cli@21.3.0'
-  - '@commitlint/config-conventional@21.3.0'
-  - '@commitlint/config-validator@21.3.0'
-  - '@commitlint/ensure@21.3.0'
-  - '@commitlint/format@21.3.0'
-  - '@commitlint/is-ignored@21.3.0'
-  - '@commitlint/lint@21.3.0'
-  - '@commitlint/load@21.3.0'
-  - '@commitlint/parse@21.3.0'
-  - '@commitlint/read@21.3.0'
-  - '@commitlint/resolve-extends@21.3.0'
-  - '@commitlint/rules@21.3.0'
-  - '@commitlint/types@21.3.0'
-  - lint-staged@17.6.3
+  - '@volar/language-core@2.4.32'
+  - '@volar/language-service@2.4.32'
+  - '@volar/source-map@2.4.32'
+  - '@volar/typescript@2.4.32'
+  - '@vue/language-core@3.4.0'
+  - eslint-plugin-import-x@4.19.0
+  - vue-tsc@3.4.0

@@ -8,10 +8,10 @@
 			"FileVersion": "0.1.0",
 			"ProductVersion": "0.1.0",
 			"CompanyName": "quant",
-			"FileDescription": "A market-ruler application",
+			"FileDescription": "跨平台桌面金融客户端：本地行情数据管理与分析",
 			"LegalCopyright": "© 2026, quant",
 			"ProductName": "Market Ruler",
-			"Comments": "This is a comment"
+			"Comments": "Market Ruler — market data desktop client"
 		}
 	}
 }

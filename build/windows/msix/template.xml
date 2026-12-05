@@ -10,27 +10,27 @@
     <Installer
         Path="market-ruler"
         Arguments=""
-        InstallLocation="C:\Program Files\market-ruler">
+        InstallLocation="C:\Program Files\quant\My Product">
     </Installer>
     <PackageInformation
-        PackageName="Market Ruler"
-        PackageDisplayName="Market Ruler"
+        PackageName="My Product"
+        PackageDisplayName="My Product"
         PublisherName="CN=quant"
         PublisherDisplayName="quant"
         Version="0.1.0.0"
         PackageDescription="A market-ruler application">
         <Capabilities>
             <Capability Name="runFullTrust" />
-
+            
         </Capabilities>
         <Applications>
             <Application
-                Id="com.abulo.market-ruler"
+                Id="com.abulo.marketruler"
                 Description="A market-ruler application"
-                DisplayName="Market Ruler"
+                DisplayName="My Product"
                 ExecutableName="market-ruler"
                 EntryPoint="Windows.FullTrustApplication">
-
+                
             </Application>
         </Applications>
         <Resources>
@@ -41,7 +41,7 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>Market Ruler</DisplayName>
+            <DisplayName>My Product</DisplayName>
             <PublisherDisplayName>quant</PublisherDisplayName>
             <Description>A market-ruler application</Description>
             <Logo>Assets\AppIcon.png</Logo>

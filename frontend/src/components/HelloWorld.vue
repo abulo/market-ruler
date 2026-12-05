@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * 演示组件：输入名字 → 调用 Go 侧 GreetService.Greet → toast 展示返回值，
- * 同时监听 Go 每秒广播的 "time" 事件，刷新页脚时钟。
- *
- * 这是 Wails + Vue 前后端通信的最小示例：JS 侧通过 bindings（`@/bindings/market-ruler`）
- * 直接调用 Go 方法，事件则由 `@wailsio/runtime` 的 Events 订阅。
- */
 import { ref, onMounted, useTemplateRef } from 'vue'
 import { Events, WML } from '@wailsio/runtime'
 import { GreetService } from '@/bindings/market-ruler'
@@ -13,114 +6,182 @@ import { GreetService } from '@/bindings/market-ruler'
 // Show the actual Wails version this project was generated against.
 const wailsVersion = 'v3.1.0'
 
-/** 输入框双向绑定的名字，空串表示用户尚未填写 */
-const name = ref('')
-/** 页脚时钟文本；挂载前为占位提示，收到 time 事件后替换为真实时间 */
-const time = ref('Listening for Time event...')
+// 标题文字入场/退场的过渡类（Tailwind 会在本文件中扫描到这些字面量）
+const TITLE_TEXT_BASE =
+  'inline-block transition duration-[600ms] ease-[cubic-bezier(0.22,0.68,0.2,1)]'
 
-/** 标题中承载框架名的节点，替换名字时在其内部做交叉过渡 */
+const name = ref('')
+const time = ref('Listening for Time event...')
+const toastVisible = ref(false)
+
 const titleNameRef = useTemplateRef<HTMLElement>('titleNameRef')
-/** toast 容器，显隐通过切换 is-visible 类控制 */
-const toastRef = useTemplateRef<HTMLElement>('toastRef')
-/** toast 正文节点，直接写入 Go 返回的问候语 */
 const resultRef = useTemplateRef<HTMLElement>('resultRef')
-/** toast 自动消失的定时器句柄；重复弹出前需清除，避免多个定时器叠加 */
 let toastTimer: ReturnType<typeof setTimeout>
 
-/**
- * 标题名交叉淡出淡入：旧名字淡出、新名字在同一位置淡入。
- *
- * 实现要点：新增节点先以 entering 状态插入，随后 `void incoming.offsetWidth`
- * 强制触发一次重排，使浏览器在"初始状态"与"目标状态"之间产生真正的过渡；
- * 若同帧内直接切换类名，样式会被合并，动画不会执行。
- *
- * @param newName 用户输入的新名字；与当前显示文本相同则直接跳过。
- */
+// Crossfade the framework word in the heading ("Wails + Vue") to the name the
+// user entered ("Wails + <name>"): the old word fades out while the new one
+// fades in over the same spot.
 function swapTitleName(newName: string) {
   const titleNameElement = titleNameRef.value
   if (!titleNameElement) {
     return
   }
-  const current = titleNameElement.querySelector('.title-name-text:not(.is-outgoing)')
+  const current = titleNameElement.querySelector('[data-title-text]:not([data-outgoing])')
   if (!current || current.textContent === newName) {
     return
   }
   const incoming = document.createElement('span')
-  incoming.className = 'title-name-text is-entering'
+  incoming.dataset.titleText = ''
+  incoming.className = `${TITLE_TEXT_BASE} absolute top-0 left-0 translate-y-[0.3em] opacity-0`
   incoming.textContent = newName
-  current.classList.add('is-outgoing')
+  current.setAttribute('data-outgoing', '')
   titleNameElement.appendChild(incoming)
-  // 强制重排：让 incoming 的初始样式先被应用，transition 才会真正播放
+  // Force a reflow so the transitions run from the starting state.
   void incoming.offsetWidth
-  incoming.classList.remove('is-entering')
-  current.classList.add('is-leaving')
-  current.addEventListener('transitionend', () => current.remove(), { once: true })
+  incoming.classList.remove('translate-y-[0.3em]', 'opacity-0')
+  current.classList.add('-translate-y-[0.3em]', 'opacity-0')
+  current.addEventListener(
+    'transitionend',
+    () => {
+      current.remove()
+    },
+    { once: true },
+  )
 }
 
-/**
- * 弹出 toast 展示 Go 返回的信息，4 秒后自动收起。
- *
- * 重复调用时先 clearTimeout，保证上一次的关闭定时器不会提前把新 toast 关掉。
- *
- * @param message 后端 Greet 返回的文本。
- */
+// Pop the toast with the message Go returned, then auto-dismiss it.
 function showToast(message: string) {
-  if (!resultRef.value || !toastRef.value) {
+  if (!resultRef.value) {
     return
   }
   resultRef.value.innerText = message
-  toastRef.value.classList.add('is-visible')
+  toastVisible.value = true
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => toastRef.value?.classList.remove('is-visible'), 4000)
+  toastTimer = setTimeout(() => {
+    toastVisible.value = false
+  }, 4000)
 }
 
-/**
- * 点击 Greet 按钮的处理函数：先本地切换标题名字，再异步调用 Go 方法。
- * 空输入兜底为 anonymous，保证后端始终能收到非空字符串。
- */
 const doGreet = () => {
-  let n = name.value || 'anonymous'
+  const n = name.value || 'anonymous'
   swapTitleName(n)
   GreetService.Greet(n).then(showToast).catch(console.error)
 }
 
 onMounted(() => {
-  // 订阅 Go 端每秒广播的时间事件：窄屏下 RFC1123 全文过宽，只保留时分秒
   Events.On('time', (timeValue: { data: string }) => {
+    // On a narrow screen the full RFC1123 stamp is too wide for the footer, so
+    // show just the clock time there (matching the CSS breakpoint).
     const full = timeValue.data
     const compact = (full.match(/\d{1,2}:\d{2}:\d{2}/) || [full])[0]
-    // 与 CSS 的 640px 断点保持一致，避免文案与布局不同步
     time.value = window.matchMedia('(max-width: 640px)').matches ? compact : full
   })
-  // 接管带 data-wml-openURL 的链接（顶部 logo 与页脚 Docs），交由系统浏览器打开
+  // Wire up data-wml-openURL links (logos + footer "Docs" link).
   WML.Reload()
 })
 </script>
 
 <template>
-  <!-- 页面主体：品牌区 + 标题 + 输入区，均为相对轻量的静态布局 -->
-  <main class="container">
-    <!-- 品牌区：两个 logo 都带 data-wml-openURL，由 WML.Reload 接管为系统浏览器打开 -->
-    <header class="brand">
-      <a class="brand-mark" data-wml-openURL="https://v3.wails.io" aria-label="Wails website">
-        <img src="/wails.png" class="brand-logo" alt="Wails logo" />
-      </a>
-      <a class="brand-badge" data-wml-openURL="https://vuejs.org/" aria-label="Vue">
-        <img src="/vue.svg" alt="Vue logo" />
-      </a>
-    </header>
+  <div class="flex flex-1 flex-col">
+    <section
+      class="flex w-full max-w-[540px] flex-1 flex-col justify-center text-left max-sm:items-center max-sm:text-center"
+    >
+      <header class="mb-[2.618rem] flex items-center gap-4">
+        <a
+          class="inline-flex cursor-pointer items-center justify-center transition hover:-translate-y-0.5 hover:drop-shadow-[0_0_1em_rgba(255,77,77,0.45)]"
+          data-wml-openURL="https://v3.wails.io"
+          aria-label="Wails website"
+        >
+          <img src="/wails.png" class="block h-[4.236rem] w-auto object-contain" alt="Wails logo" />
+        </a>
+        <a
+          class="inline-flex cursor-pointer items-center justify-center transition hover:-translate-y-0.5 hover:drop-shadow-[0_0_1em_rgba(255,77,77,0.45)]"
+          data-wml-openURL="https://vuejs.org/"
+          aria-label="Vue"
+        >
+          <img src="/vue.svg" class="block h-[3.33rem] w-auto object-contain" alt="Vue logo" />
+        </a>
+      </header>
 
-    <h1 class="title">
-      <span class="title-accent">Wails +</span>
-      <span ref="titleNameRef" class="title-name"><span class="title-name-text">Vue</span></span>
-    </h1>
-    <p class="subtitle">Build beautiful cross-platform apps with Go and Vue.</p>
+      <h1
+        class="m-0 mb-4 max-w-full text-[clamp(2.5rem,7.5vw,3.7rem)] leading-[1.05] font-extrabold tracking-[-0.02em] break-words"
+      >
+        <span
+          class="bg-gradient-to-br from-[#ff5a4d] to-[#ff2d72] bg-clip-text text-transparent max-sm:block"
+          >Wails +</span
+        >
+        <span ref="titleNameRef" class="relative inline-block">
+          <span data-title-text :class="TITLE_TEXT_BASE">Vue</span>
+        </span>
+      </h1>
+      <p
+        class="m-0 mb-[4.236rem] max-w-[32rem] text-[clamp(1.05rem,2.9vw,1.2rem)] leading-[1.55] text-muted"
+      >
+        Build beautiful cross-platform apps with Go and Vue.
+      </p>
 
-    <div class="greet">
-      <!-- 输入区：按钮点击触发 doGreet，空值由前端兜底为 anonymous -->
-      <div id="input" class="input-box">
+      <div class="w-[62%] max-sm:w-[86%]">
+        <div
+          class="flex w-full items-center gap-[7px] rounded-card border border-white/10 bg-glass py-1 pr-[5px] pl-[11px] backdrop-blur-md transition-colors focus-within:border-accent/55 max-sm:gap-1.5 max-sm:py-[3px] max-sm:pr-1 max-sm:pl-2.5"
+        >
+          <svg
+            class="h-[23px] w-[23px] flex-none text-muted max-sm:h-[21px] max-sm:w-[21px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <input
+            aria-label="input"
+            class="min-w-0 flex-1 border-none bg-transparent px-0.5 py-[5px] text-[16px] text-fg outline-none placeholder:text-muted/70"
+            id="name"
+            v-model="name"
+            type="text"
+            placeholder="Your name"
+            autocomplete="off"
+          />
+          <button
+            aria-label="greet-btn"
+            class="inline-flex flex-none cursor-pointer items-center gap-[5px] rounded-lg bg-gradient-to-br from-[#ff5a4d] to-[#ff2d72] px-[15px] py-1.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(255,45,114,0.35)] transition hover:shadow-[0_8px_24px_rgba(255,45,114,0.5)] active:scale-[0.97] max-sm:px-[13px] max-sm:py-[5px]"
+            @click="doGreet"
+          >
+            Greet
+            <svg
+              class="h-[17px] w-[17px] max-sm:h-4 max-sm:w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <slot />
+    </section>
+
+    <hr class="m-0 w-full border-0 border-t border-white/10" />
+    <footer
+      class="grid w-full grid-cols-[1fr_auto_1fr] items-center pt-[11px] pr-2 pb-[max(11px,env(safe-area-inset-bottom))] text-[12.5px] text-muted max-sm:gap-1 max-sm:pb-[max(11px,env(safe-area-inset-bottom))] max-sm:text-[11px]"
+    >
+      <span class="inline-flex items-center gap-[7px] justify-self-start whitespace-nowrap">{{
+        wailsVersion
+      }}</span>
+      <span class="inline-flex items-center gap-[7px] justify-self-center max-sm:gap-[5px]">
         <svg
-          class="input-icon"
+          class="h-[19px] w-[19px] opacity-85 max-sm:h-[13px] max-sm:w-[13px]"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -129,77 +190,45 @@ onMounted(() => {
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
         </svg>
-        <input
-          id="name"
-          v-model="name"
-          aria-label="input"
-          class="input"
-          type="text"
-          placeholder="Your name"
-          autocomplete="off"
-        />
-        <button aria-label="greet-btn" class="btn" @click="doGreet">
-          Greet
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="5" y1="12" x2="19" y2="12" />
-            <polyline points="12 5 19 12 12 19" />
-          </svg>
-        </button>
-      </div>
+        <span id="time">{{ time }}</span>
+      </span>
+      <a
+        class="inline-flex cursor-pointer items-center gap-[5px] justify-self-end whitespace-nowrap text-muted no-underline transition-colors hover:text-fg"
+        data-wml-openURL="https://v3.wails.io"
+        aria-label="Wails documentation"
+        >Docs
+        <svg
+          class="h-[17px] w-[17px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="7" y1="17" x2="17" y2="7" />
+          <polyline points="7 7 17 7 17 17" />
+        </svg>
+      </a>
+    </footer>
+
+    <!-- Toast: shows the greeting returned by the Go backend (overlay, so it never
+         reflows the layout). -->
+    <div
+      class="fixed top-[max(1.618rem,env(safe-area-inset-top))] right-[max(1.618rem,env(safe-area-inset-right))] z-20 inline-flex max-w-[min(86vw,420px)] flex-col items-start gap-[3px] rounded-[14px] border border-white/10 bg-[#0d111c]/72 px-4 py-[11px] text-[15px] leading-[1.45] text-fg shadow-[0_16px_44px_rgba(0,0,0,0.45)] backdrop-blur-xl transition duration-300 ease-out"
+      :class="
+        toastVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-4 opacity-0'
+      "
+      id="toast"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="text-[10.5px] font-bold tracking-[0.09em] text-muted uppercase">From Go</span>
+      <span aria-label="result" class="min-w-0" id="result" ref="resultRef"></span>
     </div>
-  </main>
-
-  <hr class="footer-divider" />
-  <!-- 页脚：Wails 版本、实时时钟（time 事件驱动）、文档外链 -->
-  <footer class="footer">
-    <span class="footer-version">{{ wailsVersion }}</span>
-    <span class="footer-time">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="12 6 12 12 16 14" />
-      </svg>
-      <span id="time">{{ time }}</span>
-    </span>
-    <a class="footer-docs" data-wml-openURL="https://v3.wails.io" aria-label="Wails documentation"
-      >Docs
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <line x1="7" y1="17" x2="17" y2="7" />
-        <polyline points="7 7 17 7 17 17" />
-      </svg>
-    </a>
-  </footer>
-
-  <!-- Toast: shows the greeting returned by the Go backend (overlay, so it never
-       reflows the layout). -->
-  <div id="toast" ref="toastRef" class="toast" role="status" aria-live="polite">
-    <span class="toast-label">From Go</span>
-    <span id="result" ref="resultRef" aria-label="result" class="toast-msg"></span>
   </div>
 </template>

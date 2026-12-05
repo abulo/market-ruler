@@ -180,7 +180,7 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.abulo.market-ruler";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.abulo.marketruler";
 				PRODUCT_NAME = "Market Ruler";
 				CODE_SIGNING_ALLOWED = NO;
 				SDKROOT = iphoneos;
@@ -196,7 +196,7 @@
 					"$(inherited)",
 					"-ObjC",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.abulo.market-ruler";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.abulo.marketruler";
 				PRODUCT_NAME = "Market Ruler";
 				CODE_SIGNING_ALLOWED = NO;
 				SDKROOT = iphoneos;

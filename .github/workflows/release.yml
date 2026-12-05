@@ -1,0 +1,126 @@
+name: Release
+
+# 交叉编译五个目标并发布产物。
+#   - push 形如 v1.2.3 的 tag 时自动构建并创建 GitHub Release
+#   - 也可以手动触发，仅下载 artifact 不发布
+#
+# 编译全部在 Docker 里完成（sqlite / duckdb 是 cgo，必须真实工具链），
+# 详见 README 的「交叉编译（Docker）」一节。
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: '构建目标（空格分隔，留空=全部）'
+        required: false
+        default: ''
+        type: string
+      publish:
+        description: '创建 GitHub Release（仅 tag 触发时有效）'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  # 复用宿主 Go 缓存加速容器内编译（容器以宿主 UID 运行，不会污染属主）
+  MOUNT_GOCACHE: '1'
+
+jobs:
+  build:
+    name: Cross-compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install wails3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      # 两个镜像分开缓存：amd64 镜像管 darwin/windows/linux-amd64，
+      # arm64 镜像管 linux-arm64（amd64 与 arm64 的 GTK -dev 包不能共存）。
+      - name: Build wails-cross (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: build/docker
+          file: build/docker/Dockerfile.cross
+          platforms: linux/amd64
+          tags: wails-cross:latest
+          load: true
+          cache-from: type=gha,scope=wails-cross-amd64
+          cache-to: type=gha,mode=max,scope=wails-cross-amd64
+
+      - name: Build wails-cross-arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: build/docker
+          file: build/docker/Dockerfile.arm64
+          platforms: linux/arm64
+          tags: wails-cross-arm64:latest
+          load: true
+          cache-from: type=gha,scope=wails-cross-arm64
+          cache-to: type=gha,mode=max,scope=wails-cross-arm64
+
+      - name: Cross-compile
+        env:
+          TARGETS: ${{ github.event.inputs.targets }}
+        run: |
+          gopath_bin="$(go env GOPATH)/bin"
+          export PATH="$gopath_bin:$PATH"
+          targets=()
+          if [ -n "${TARGETS:-}" ]; then read -r -a targets <<< "$TARGETS"; fi
+          ./scripts/cross-build.sh ${targets[@]+"${targets[@]}"}
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          # 先写临时文件再改名：既排除自身，也避免边读边写同一目录
+          tmp="$(mktemp)"
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -exec sha256sum {} + \
+            | sed 's|\./||' | sort > "$tmp"
+          mv "$tmp" SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-ruler-dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

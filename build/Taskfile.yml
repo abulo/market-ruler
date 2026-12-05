@@ -76,7 +76,7 @@ tasks:
     # which depends on this task. Without run:once the two executions race:
     # one regenerates frontend/src/bindings (-clean deletes it first) while the
     # other's bundler is reading it, failing intermittently with
-    # 'Could not resolve "./src/bindings/<pkg>"' (#4637).
+    # 'Could not resolve "./bindings/<pkg>"' (#4637).
     run: once
     dir: frontend
     sources:
@@ -188,10 +188,9 @@ tasks:
     generates:
       - frontend/src/bindings/**/*
     cmds:
-      # 绑定输出到 frontend/src/bindings（默认是 frontend/bindings），由 -d 显式指定
       - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true{{if eq .OBFUSCATED "true"}} -obfuscated{{end}} -ts -i -d frontend/src/bindings
-      # wails3 生成的 TS 绑定固定带 .js 后缀，统一去掉以符合前端导入规范（幂等）
-      - node '{{.ROOT_DIR}}/frontend/scripts/strip-binding-extensions.mjs'
+      # 生成器会给相对导入加 .js，这里统一去掉（构建走 Vite/Rolldown，不需要扩展名）
+      - node frontend/scripts/strip-binding-ext.mjs
 
   generate:icons:
     summary: Generates Windows `.ico` and Mac `.icns` from an image; on macOS, `-iconcomposerinput appicon.icon -macassetdir darwin` also produces `Assets.car` from a `.icon` file (skipped on other platforms).
@@ -330,12 +329,23 @@ tasks:
       PORT: "{{.PORT}}"
 
   setup:docker:
-    summary: Builds Docker image for cross-compilation (~800MB download)
+    summary: Builds Docker images for cross-compilation (amd64 + arm64)
     desc: |
-      Builds the Docker image needed for cross-compiling to any platform.
+      Builds the two Docker images used by cross-compiling:
+        wails-cross       - darwin amd64/arm64, linux/amd64, windows/amd64
+        wails-cross-arm64 - linux/arm64 (原生的 arm64 GTK/WebKit，amd64 镜像无法共存)
+
+      The arm64 image is built under qemu emulation, which takes a while.
       Run this once to enable cross-platform builds from any OS.
+
+      Skip the arm64 image with: wails3 task setup:docker NO_ARM64=1
+    vars:
+      NO_ARM64: '{{.NO_ARM64 | default "0"}}'
     cmds:
       - docker build -t wails-cross -f build/docker/Dockerfile.cross build/docker/
+      - cmd: docker build --platform linux/arm64 -t wails-cross-arm64 -f build/docker/Dockerfile.arm64 build/docker/
+        platforms: [darwin, linux]
+        if: '{{ne .NO_ARM64 "1"}}'
     preconditions:
       - sh: docker info > /dev/null 2>&1
         msg: "Docker is required. Please install Docker first."

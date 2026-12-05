@@ -214,7 +214,7 @@ tasks:
         sh: xcrun --sdk {{.IOS_SDK}} --show-sdk-path
     cmds:
       - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true -d frontend/src/bindings
-      - node '{{.ROOT_DIR}}/frontend/scripts/strip-binding-extensions.mjs'
+      - node frontend/scripts/strip-binding-ext.mjs
     env:
       GOOS: ios
       CGO_ENABLED: 1

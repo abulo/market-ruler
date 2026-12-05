@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+/* 设计令牌：颜色 / 字体 / 圆角，Tailwind v4 会自动生成对应工具类 */
+@theme {
+  --color-ink: #06070f;
+  --color-fg: #f4f6fb;
+  --color-muted: #9aa6c0;
+  --color-accent: #ff4d4d;
+  --color-accent-2: #ff2d72;
+  --color-glass: rgb(255 255 255 / 5%);
+  --color-glass-strong: rgb(255 255 255 / 8%);
+  --radius-card: 11px;
+  --font-sans:
+    -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ink);
+    color-scheme: dark;
+    text-size-adjust: 100%;
+  }
+
+  /* 应用外壳：整页竖向布局，内容区可滚动，页脚贴底。
+     外边距沿用黄金比例（φ² 上/右、φ³ 左），并与安全区取较大值。 */
+
+  /* 注意：body 不设背景色，否则会盖住 -z-10 的固定背景图层 */
+  body {
+    @apply flex min-h-dvh flex-col overflow-x-hidden font-sans text-fg antialiased select-none;
+
+    padding-top: max(2.618rem, env(safe-area-inset-top));
+    padding-right: max(2.618rem, env(safe-area-inset-right));
+    padding-left: max(4.236rem, env(safe-area-inset-left));
+
+    /* 背景区域可拖动窗口，交互元素在下方单独 opt-out */
+    --wails-draggable: drag;
+  }
+
+  /* 框架挂载节点不参与布局，让 body 的 flex 直接作用于页面内容 */
+  #app {
+    display: contents;
+  }
+
+  a,
+  button,
+  input,
+  textarea,
+  [data-no-drag] {
+    --wails-draggable: no-drag;
+  }
+
+  /* 应用内文本默认不可选中，输入框例外 */
+  input,
+  textarea {
+    user-select: text;
+  }
+}

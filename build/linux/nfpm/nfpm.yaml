@@ -10,7 +10,7 @@ version: "0.1.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "A market-ruler application"
+description: "跨平台桌面金融客户端：本地行情数据管理与分析"
 vendor: "quant"
 homepage: "https://wails.io"
 license: "MIT"

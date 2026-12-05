@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Name=Market Ruler
-Comment=A market-ruler application
+Comment=跨平台桌面金融客户端：本地行情数据管理与分析
 # The Exec line includes %u to pass the URL to the application
 Exec=/usr/local/bin/market-ruler %u
 Terminal=false
@@ -10,4 +10,4 @@ Icon=market-ruler
 Categories=Utility;
 StartupWMClass=market-ruler
 
-
+ 

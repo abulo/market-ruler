@@ -1,5 +1,0 @@
-{
-  "Replace": {
-    "/Users/abulo/WorkSpace/work/go/MarketRuler/main_ios.gen.go": "/Users/abulo/WorkSpace/work/go/MarketRuler/build/ios/xcode/gen/main_ios.gen.go"
-  }
-}

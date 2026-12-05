@@ -1,0 +1,79 @@
+# Cross-compile the Linux arm64 build of a Wails v3 app.
+#
+# 为什么单独一个镜像：
+#   duckdb / sqlite 都是 cgo，linux/arm64 必须链接 arm64 的 GTK4 + WebKitGTK。
+#   Debian 的 libwebkitgtk-6.0-dev:arm64 与 :amd64 不能共存（会互相替换），
+#   所以 arm64 用一个原生 arm64 rootfs 的镜像，而不是在 amd64 镜像上做 multiarch。
+#
+# 构建（在 Intel Mac / amd64 主机上靠 qemu-user 模拟，一次性）：
+#   docker buildx build --platform linux/arm64 -t wails-cross-arm64 -f Dockerfile.arm64 . --load
+# 或（Docker Desktop 已启用 binfmt）：
+#   docker build --platform linux/arm64 -t wails-cross-arm64 -f Dockerfile.arm64 .
+#
+# 用法：
+#   docker run --rm -v $(pwd):/app wails-cross-arm64 linux arm64
+
+FROM golang:1.27-trixie
+
+# 原生 arm64 的 GTK/WebKit 开发包（Debian 13 提供 GTK >= 4.14）
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl xz-utils python3 nodejs npm pkg-config gcc g++ libc6-dev \
+    libgtk-3-dev libwebkit2gtk-4.1-dev \
+    libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev \
+    && pkg-config --atleast-version=4.14 gtk4 \
+    && pkg-config --exists webkitgtk-6.0 \
+    && pkg-config --exists gtk+-3.0 \
+    && pkg-config --exists webkit2gtk-4.1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Build script
+COPY <<'SCRIPT' /usr/local/bin/build.sh
+#!/bin/sh
+set -e
+
+OS=${1:-linux}
+ARCH=${2:-arm64}
+
+case "${OS}-${ARCH}" in
+    linux-arm64|linux-aarch64)
+        export CC=gcc
+        export CXX=g++
+        export GOARCH=arm64
+        export GOOS=linux
+        ;;
+    *)
+        echo "wails-cross-arm64 只负责 linux/arm64，收到 ${OS}/${ARCH}" >&2
+        exit 1
+        ;;
+esac
+
+export CGO_ENABLED=1
+export CGO_CFLAGS="-w"
+
+if [ -d "frontend" ] && [ -f "frontend/package.json" ] && [ ! -d "frontend/dist" ]; then
+    (cd frontend && npm install --silent && npm run build --silent)
+fi
+
+APP=${APP_NAME:-$(basename $(pwd))}
+mkdir -p bin
+
+LDFLAGS="-s -w"
+TAGS="production"
+if [ -n "$EXTRA_TAGS" ]; then
+    TAGS="${TAGS},${EXTRA_TAGS}"
+fi
+
+COMPILER="go build"
+if [ "$OBFUSCATED" = "true" ]; then
+    COMPILER="garble ${GARBLE_ARGS} build"
+    TAGS="${TAGS},wails_obfuscated"
+fi
+
+${COMPILER} -tags "$TAGS" -trimpath -buildvcs=false -ldflags="$LDFLAGS" -o bin/${APP}-${GOOS}-${GOARCH} .
+echo "Built: bin/${APP}-${GOOS}-${GOARCH}"
+SCRIPT
+RUN chmod +x /usr/local/bin/build.sh
+
+WORKDIR /app
+ENTRYPOINT ["/usr/local/bin/build.sh"]
+CMD ["linux", "arm64"]

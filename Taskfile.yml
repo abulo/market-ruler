@@ -9,8 +9,6 @@ vars:
   # by `wails3 build GOOS=...` (or the GOOS env var) for cross-compilation. The
   # tasks below dispatch to the matching platform Taskfile via this variable.
   GOOS: '{{.GOOS | default OS}}'
-  # Docker 交叉编译目标架构（三平台统一使用，默认 amd64）
-  CROSS_ARCH: '{{.CROSS_ARCH | default "amd64"}}'
 
 includes:
   common: ./build/Taskfile.yml
@@ -41,34 +39,26 @@ tasks:
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
+  build:cross:
+    summary: Cross-compiles desktop binaries for darwin/windows/linux via Docker into dist/
+    desc: |
+      Runs all three platforms' Go compilation inside the wails-cross Docker image,
+      so the toolchain stays identical regardless of host OS.
+
+      Usage:
+        wails3 task build:cross                        # darwin/windows/linux, amd64+arm64
+        wails3 task build:cross TARGETS=windows/amd64  # 只构建指定目标（可空格分隔多个）
+
+      Output: dist/<app>-<goos>-<goarch>[.exe]
+    vars:
+      TARGET_LIST: '{{.TARGETS | default ""}}'
+    cmds:
+      - sh scripts/cross-build.sh {{.TARGET_LIST}}
+
   install:msix:tools:
     summary: Installs tools required for Windows MSIX packaging
     cmds:
       - task: windows:install:msix:tools
-
-  cross:
-    summary: 用 Docker 交叉编译 darwin / linux / windows 三平台（CGO 依赖 duckdb）
-    desc: |
-      三个目标都要链接 cgo（sqlite3 与 duckdb 静态库），因此统一走 Docker：
-        - darwin / linux 使用基础镜像 wails-cross（zig + macOS SDK / GTK）
-        - windows 使用 wails-cross-mingw（替换为 UCRT mingw 工具链）
-      首次使用前执行：wails3 task windows:setup:docker
-      产物：bin/<APP>-darwin-<ARCH>、bin/<APP>-linux-<ARCH>、bin/<APP>.exe
-    cmds:
-      - task: darwin:build:docker
-        vars:
-          ARCH: '{{.CROSS_ARCH}}'
-          OUTPUT: '{{.BIN_DIR}}/{{.APP_NAME}}-darwin-{{.CROSS_ARCH}}'
-      - task: linux:build:docker
-        vars:
-          ARCH: '{{.CROSS_ARCH}}'
-          OUTPUT: '{{.BIN_DIR}}/{{.APP_NAME}}-linux-{{.CROSS_ARCH}}'
-      # windows:build 在 CGO_ENABLED=1 且未设置 CC 时自动走 build:docker，
-      # 容器产物会转存为 bin/<APP>.exe，可直接用于 NSIS 打包
-      - task: windows:build
-        vars:
-          ARCH: '{{.CROSS_ARCH}}'
-          CGO_ENABLED: '1'
 
   setup:docker:
     summary: Builds Docker image for cross-compilation (~800MB download)

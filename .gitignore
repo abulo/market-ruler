@@ -1,14 +1,11 @@
 .task
 .wails
+# 交叉编译产物（scripts/cross-build.sh 输出）
+dist
 bin
 frontend/dist
 frontend/node_modules
-
-# Wails 自动生成的 Go 绑定代码：由 `wails3 generate bindings -d frontend/src/bindings` 产出，不纳入版本控制
+# Wails 生成物：由 `wails3 generate bindings` 产出，不纳入版本管理
 frontend/src/bindings
-
-# Wails 打包时自动下载的 WebView2 引导程序，不入库
-build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
-
-# Linux 打包时由 task 生成的 .desktop 文件
-build/linux/market-ruler.desktop
+# 构建中间物：Windows 资源文件 / 临时对象
+*.syso

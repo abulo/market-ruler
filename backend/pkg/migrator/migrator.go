@@ -16,6 +16,8 @@ func Migrate() error {
 		&model.StockIndustry{},
 		&model.Product{},
 		&model.StockProduct{},
+		&model.Block{},
+		&model.StockBlock{},
 	); err != nil {
 		log.Printf("AutoMigrate 失败: %v", err)
 		return err

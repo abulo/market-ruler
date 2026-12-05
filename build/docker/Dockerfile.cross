@@ -1,17 +1,22 @@
-# Cross-compile Wails v3 apps to any platform
+# Cross-compile Wails v3 apps to darwin / linux-amd64 / windows-amd64
 #
-# Darwin: Zig + macOS SDK
-# Linux: Native GCC when host matches target, Zig for cross-arch
-# Windows: Zig + bundled mingw
+# Darwin:  Zig + macOS SDK
+# Linux:   容器自带 gcc（amd64）
+# Windows: UCRT mingw-w64 gcc + libstdc++
+#
+# 说明：duckdb / sqlite 都要求 CGO_ENABLED=1，无法再用 purego 降级编译。
+#       duckdb-go-bindings 只提供 darwin-amd64 / darwin-arm64 / linux-amd64 /
+#       linux-arm64 / windows-amd64 五套预编译库：
+#         - windows/arm64 无预编译库，不支持；
+#         - linux/arm64 需要 arm64 的 GTK/WebKit，无法与本镜像的 amd64 -dev 包共存，
+#           改用 Dockerfile.arm64（-t wails-cross-arm64）单独构建。
 #
 # Usage:
 #   docker build -t wails-cross -f Dockerfile.cross .
 #   docker run --rm -v $(pwd):/app wails-cross darwin arm64
 #   docker run --rm -v $(pwd):/app wails-cross darwin amd64
 #   docker run --rm -v $(pwd):/app wails-cross linux amd64
-#   docker run --rm -v $(pwd):/app wails-cross linux arm64
 #   docker run --rm -v $(pwd):/app wails-cross windows amd64
-#   docker run --rm -v $(pwd):/app wails-cross windows arm64
 
 # Debian 13 provides the GTK >= 4.14 API baseline used by the default Linux backend.
 FROM golang:1.27-trixie
@@ -28,6 +33,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && pkg-config --exists webkitgtk-6.0 \
     && pkg-config --exists gtk+-3.0 \
     && pkg-config --exists webkit2gtk-4.1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Windows cross toolchain: duckdb 的 windows 静态库基于 UCRT + libstdc++ 构建，
+# Zig 自带的 libc++ 无法满足，必须用 UCRT mingw-w64。
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    g++-mingw-w64-ucrt64 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN go install mvdan.cc/garble@${GARBLE_VERSION}
@@ -149,33 +160,44 @@ ARCH=${2:-arm64}
 case "${OS}-${ARCH}" in
     darwin-arm64|darwin-aarch64)
         export CC=zcc-darwin-arm64
+        export CXX=zcc-darwin-arm64
         export GOARCH=arm64
         export GOOS=darwin
         ;;
     darwin-amd64|darwin-x86_64)
         export CC=zcc-darwin-amd64
+        export CXX=zcc-darwin-amd64
         export GOARCH=amd64
         export GOOS=darwin
         ;;
     linux-arm64|linux-aarch64)
+        # 需要 arm64 的 GTK/WebKit，本镜像只有 amd64 的 -dev 包，二者无法共存
+        if [ "$(uname -m)" != "aarch64" ]; then
+            echo "linux/arm64 请使用 wails-cross-arm64 镜像（Dockerfile.arm64）" >&2
+            exit 1
+        fi
         export CC=gcc
+        export CXX=g++
         export GOARCH=arm64
         export GOOS=linux
         ;;
     linux-amd64|linux-x86_64)
         export CC=gcc
+        export CXX=g++
         export GOARCH=amd64
         export GOOS=linux
         ;;
-    windows-arm64|windows-aarch64)
-        export CC=zcc-windows-arm64
-        export GOARCH=arm64
-        export GOOS=windows
-        ;;
     windows-amd64|windows-x86_64)
-        export CC=zcc-windows-amd64
+        # duckdb 的 windows 静态库是 UCRT + libstdc++ 构建，Zig 的 libc++ 链不上
+        export CC=x86_64-w64-mingw32ucrt-gcc
+        export CXX=x86_64-w64-mingw32ucrt-g++
+        export CGO_LDFLAGS="-lstdc++"
         export GOARCH=amd64
         export GOOS=windows
+        ;;
+    windows-arm64|windows-aarch64)
+        echo "windows/arm64 不支持：duckdb-go-bindings 未提供 windows-arm64 预编译库" >&2
+        exit 1
         ;;
     *)
         echo "Usage: <os> <arch>"

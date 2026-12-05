@@ -1,0 +1,103 @@
+name: CI
+
+# 前端与后端的静态检查 / 编译验证。
+# 不做交叉编译（那是 release.yml 的事），只保证 main 上每次提交都是可构建、可检查的。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 后端：需要 cgo（sqlite / duckdb），Linux 上还要 GTK4 + WebKitGTK 才能编译 Wails 后端
+  go:
+    name: Go build & vet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install GTK / WebKit development headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
+
+      # main.go 用 //go:embed all:frontend/dist 内嵌前端资源，
+      # 不构建前端时目录必须存在，否则 embed 失败。
+      - name: Provide frontend/dist placeholder
+        run: mkdir -p frontend/dist && touch frontend/dist/.gitkeep
+
+      # 不能用 ./...：build/ios、build/android 是 Wails 模板里声明为 package main
+      # 却没有 main 函数的平台入口，go build 会报 “function main is undeclared”。
+      - name: go vet
+        run: go vet . ./backend/...
+
+      - name: go build
+        run: go build ./...
+
+  # 前端：先补 bindings（后端生成物，不入库），再跑类型检查 / lint / 构建
+  frontend:
+    name: Frontend lint & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install wails3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate bindings
+        working-directory: .
+        run: |
+          "$(go env GOPATH)/bin/wails3" generate bindings -clean=true -ts -i -d frontend/src/bindings
+          node frontend/scripts/strip-binding-ext.mjs
+
+      - name: Type check
+        run: pnpm type:check
+
+      # 不用 pnpm lint:* :仓库里的脚本带 --fix / --write,CI 必须只检查不修改
+      - name: ESLint
+        run: pnpm lint:eslint
+
+      - name: Prettier
+        run: pnpm lint:prettier
+
+      - name: Stylelint
+        run: pnpm pnpm lint:stylelint
+
+      - name: Build
+        run: pnpm build
