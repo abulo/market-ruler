@@ -110,7 +110,7 @@ jobs:
         run: pnpm lint:prettier
 
       - name: Stylelint
-        run: pnpm pnpm lint:stylelint
+        run: pnpm lint:stylelint
 
       - name: Build
         run: pnpm build
