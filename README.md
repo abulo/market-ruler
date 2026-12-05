@@ -227,12 +227,14 @@ scripts/cross-build.sh darwin/arm64 windows/amd64
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | push `main`、PR、手动 | `go` job：装 GTK/WebKit 头文件后 `go vet` + `go build`；`frontend` job：生成 bindings 后跑 `type:check` / ESLint / Prettier / Stylelint / `pnpm build` |
+| `.github/workflows/ci.yml` | push `main`、PR、手动 | 两个 job 都先装 GTK/WebKit 头文件。`go` job：`go vet` + `go build`；`frontend` job：生成 bindings 后跑 `type:check` / ESLint / Prettier / Stylelint / `pnpm build` |
 | `.github/workflows/release.yml` | push tag `v*`、手动 | buildx + GHA 缓存构建两个交叉编译镜像 → 跑 `scripts/cross-build.sh` → 生成 `SHA256SUMS.txt` → 上传 artifact；tag 触发时创建 GitHub Release |
 
 约定与坑：
 
 - CI 里 ESLint 只用 `pnpm exec eslint ./src`（不带 `--fix`），保证「只报告不修改」。
+- **两个 job 都要装 GTK/WebKit 头文件**：`wails3 generate bindings` 会加载 Wails 的 linux 后端
+  （cgo + pkg-config），缺 `gtk4.pc` 会直接报 `Package gtk4 was not found`。
 - `frontend/src/bindings` 不入库，CI 先 `wails3 generate bindings` 再检查。
 - 后端 job 先放一个 `frontend/dist/.gitkeep` 占位，否则 `//go:embed all:frontend/dist` 编译失败
   （因此前后端两个 job 可以并行，不必串行构建前端）。

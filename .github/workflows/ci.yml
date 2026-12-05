@@ -33,7 +33,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libgtk-3-dev libwebkit2gtk-4.1-dev \
+            pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
             libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
 
       # main.go 用 //go:embed all:frontend/dist 内嵌前端资源，
@@ -64,7 +64,20 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # 必须在装 CLI 之前：`go install wails3` 会编译 Wails 的 linux 后端，
+      # 那部分走 cgo + pkg-config，缺 gtk4.pc 会直接报
+      # “Package gtk4 was not found in the pkg-config search path”。
+      - name: Install GTK / WebKit development headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
+
+      # CLI 本身不需要 cgo，关掉可以少依赖一套 C 工具链、装得更快
       - name: Install wails3 CLI
+        env:
+          CGO_ENABLED: '0'
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
       - uses: pnpm/action-setup@v4

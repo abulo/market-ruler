@@ -46,7 +46,18 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # 宿主侧准备阶段会跑 `generate bindings`（cgo + pkg-config 加载 Wails linux 后端），
+      # 因此 runner 上也要有 GTK/WebKit 头文件。
+      - name: Install GTK / WebKit development headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
+
       - name: Install wails3 CLI
+        env:
+          CGO_ENABLED: '0'
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
       - uses: pnpm/action-setup@v4
