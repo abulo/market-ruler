@@ -77,7 +77,7 @@ jobs:
       # CLI 本身不需要 cgo，关掉可以少依赖一套 C 工具链、装得更快
       - name: Install wails3 CLI
         env:
-          CGO_ENABLED: '0'
+          CGO_ENABLED: '1'
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
       - uses: pnpm/action-setup@v4

@@ -57,7 +57,7 @@ jobs:
 
       - name: Install wails3 CLI
         env:
-          CGO_ENABLED: '0'
+          CGO_ENABLED: '1'
         run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
       - uses: pnpm/action-setup@v4
