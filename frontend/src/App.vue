@@ -34,7 +34,7 @@ import { RouterView } from 'vue-router'
     >
   </nav>
 
-  <main class="relative z-[1] flex flex-1 flex-col">
+  <main class="relative z-1 flex flex-1 flex-col">
     <RouterView />
   </main>
 </template>
