@@ -9,8 +9,8 @@ type StockExt struct {
 	Py            null.String   `gorm:"column:py;type:string;size:64;comment:拼音" json:"py"`
 	Country       null.String   `gorm:"column:country;type:string;comment:国家" json:"country"`
 	Exchange      null.String   `gorm:"column:exchange;type:string;comment:交易所" json:"exchange"`
-	Market        null.Int      `gorm:"column:market;type:int;comment:板块(主板/创业板/科创板/北交所)" json:"market"`
-	Risk          null.Int      `gorm:"column:risk;type:int;comment:风险" json:"risk"`
+	Market        null.Int32    `gorm:"column:market;type:int;comment:板块(主板/创业板/科创板/北交所)" json:"market"`
+	Risk          null.Int32    `gorm:"column:risk;type:int;comment:风险" json:"risk"`
 	ListDate      null.DateTime `gorm:"column:list_date;type:datetime;comment:上市时间" json:"listDate"`
 	DelistDate    null.DateTime `gorm:"column:delist_date;type:datetime;comment:退市时间" json:"delistDate"`
 	Actual        null.String   `gorm:"column:actual;type:string;comment:实控者" json:"actual"`
@@ -24,12 +24,6 @@ type StockExt struct {
 	Address       null.String   `gorm:"column:address;type:string;comment:地址" json:"address"`
 	Phone         null.String   `gorm:"column:phone;type:string;comment:电话" json:"phone"`
 	Price         null.Float64  `gorm:"column:price;type:float;comment:IPO价格" json:"price"`
-	// AreaId        null.Int64    `gorm:"column:area_id;type:int;comment:地区" json:"areaId,omitempty"`
-	// IndustryId    null.Int64    `gorm:"column:industry_id;type:int;comment:行业" json:"industryId,omitempty"`
-	Creator    null.String   `gorm:"column:creator;type:string;comment:创建人" json:"creator"`
-	CreateTime null.DateTime `gorm:"column:create_time;type:datetime;comment:创建时间" json:"createTime"`
-	Updater    null.String   `gorm:"column:updater;type:string;comment:更新人" json:"updater"`
-	UpdateTime null.DateTime `gorm:"column:update_time;type:datetime;comment:更新时间" json:"updateTime"`
 }
 
 func (StockExt) TableName() string {
