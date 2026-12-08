@@ -29,9 +29,9 @@
   body {
     @apply flex min-h-dvh flex-col overflow-x-hidden font-sans text-fg antialiased select-none;
 
-    padding-top: max(2.618rem, env(safe-area-inset-top));
-    padding-right: max(2.618rem, env(safe-area-inset-right));
-    padding-left: max(4.236rem, env(safe-area-inset-left));
+    /* padding-top: max(2.618rem, env(safe-area-inset-top)); */
+    /* padding-right: max(2.618rem, env(safe-area-inset-right)); */
+    /* padding-left: max(4.236rem, env(safe-area-inset-left)); */
 
     /* 背景区域可拖动窗口，交互元素在下方单独 opt-out */
     --wails-draggable: drag;

@@ -40,8 +40,10 @@ type Paths struct {
 	Base       string // Base exe所在目录，读取程序自带资源
 	DataDir    string // DataDir $HOME/AppName/data 用户数据目录
 	LogDir     string // LogDir $HOME/AppName/logs 日志目录
+	ConfigDir  string // ConfigDir $HOME/AppName/config 配置目录（预留，暂未使用）
 	SQLitePath string // SQLitePath sqlite数据库完整路径
 	DuckPath   string // DuckPath duckdb数据库完整路径
+	ConfigPath string // ConfigPath 配置文件完整路径（预留，暂未使用）
 }
 
 // Manager 路径管理器，懒加载，并发安全
@@ -178,6 +180,9 @@ func (m *Manager) EnsureDir() error {
 		if err = os.MkdirAll(m.paths.DataDir, 0o755); err != nil {
 			return
 		}
+		if err = os.MkdirAll(m.paths.ConfigDir, 0o755); err != nil {
+			return
+		}
 		err = os.MkdirAll(m.paths.LogDir, 0o755)
 	})
 	return err
@@ -206,8 +211,10 @@ func (m *Manager) init() {
 	m.paths.Base = exeBase
 	m.paths.DataDir = filepath.Join(userRoot, "data")
 	m.paths.LogDir = filepath.Join(userRoot, "logs")
+	m.paths.ConfigDir = filepath.Join(userRoot, "config")
 	m.paths.SQLitePath = filepath.Join(m.paths.DataDir, "stock.db")
 	m.paths.DuckPath = filepath.Join(m.paths.DataDir, "duck.ddb")
+	m.paths.ConfigPath = filepath.Join(m.paths.ConfigDir, "config.json")
 
 	// 步骤 4：目录必须先存在，否则 sqlite/duckdb 打开文件会直接失败
 	if err = m.EnsureDir(); err != nil {
