@@ -12,3 +12,6 @@ frontend/src/bindings
 # `wails3 generate webview2bootstrapper` 下载的运行时引导程序
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 .DS_Store
+# AppImage 中间产物（linux:create:appimage 生成，仅保留 build.sh 脚本）
+build/linux/appimage/*
+!build/linux/appimage/build.sh
