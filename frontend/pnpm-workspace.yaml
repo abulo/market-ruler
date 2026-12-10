@@ -6,3 +6,6 @@ minimumReleaseAgeExclude:
   - '@vue/language-core@3.4.0'
   - eslint-plugin-import-x@4.19.0
   - vue-tsc@3.4.0
+  - '@vxe-ui/core@4.5.18'
+  - vxe-pc-ui@4.21.25
+  - vxe-table@4.24.12

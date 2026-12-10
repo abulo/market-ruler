@@ -141,7 +141,13 @@ wails3 task package        # 生成平台安装包（dmg / nsis / appimage / deb
   `/:pathMatch(.*)*` 兜底重定向到首页。
 - **样式**：全部走 Tailwind 工具类，组件内不写 `<style>`；颜色/圆角/字体令牌集中在
   `src/assets/main.css` 的 `@theme`；只保留工具类表达不了的外壳行为（拖动区域、`#app` 布局、安全区）。
-  注意 `html` 负责底色，`body` **不要**设背景色，否则会盖住 `-z-10` 的固定背景层。
+  注意底色统一由 `html` 负责，`body` 不要再设背景色。
+- **窗口边距**：`body` 的 `padding` 由三个变量控制（`--app-pad-top` / `--app-pad-x` / `--app-pad-bottom`）。
+  默认是桌面客户端的紧凑留白（上 16 / 左右 20 / 下 16 px）；macOS 因使用隐藏式标题栏，
+  `html[data-os='darwin']` 把顶部加到 44px 避开红绿灯。每一边都写成
+  `max(变量, env(safe-area-inset-*))`，所以刘海屏 / 移动端 / 全屏时系统安全区仍然生效，
+  而且安全区只在 `body` 处理一次，组件里不要再重复加 `env()`。
+  `data-os` 由 `index.html` 里的同步内联脚本（按 UA，iPhone/iPad 先排除）写入，首帧即生效。
 - **构建**：Vite 8 内核为 Rolldown，`oxc.target: 'esnext'`、`build.minify: 'oxc'`、
   `cssMinify: 'lightningcss'`；`target: esnext` 意味着不做低版本浏览器降级（桌面 WebView 足够新）。
 

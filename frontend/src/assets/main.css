@@ -16,6 +16,22 @@
 }
 
 @layer base {
+  /* 窗口内边距：三个桌面平台共用一套「QQ 音乐式」的紧凑留白。
+     - 左右 20px、上 16 / 下 16px 是内容与窗口边缘的固定留白；
+     - macOS 用隐藏式标题栏（红绿灯压在内容上方），顶部留 44px 避开它们；
+     - env(safe-area-inset-*) 只在刘海屏 / 移动端 / 全屏下非 0，
+       与常量取 max()，保证任何平台都不会被系统 UI 遮住。
+     html[data-os] 由 index.html 的同步内联脚本在首帧前写入。 */
+  :root {
+    --app-pad-top: 16px;
+    --app-pad-bottom: 16px;
+    --app-pad-x: 20px;
+  }
+
+  html[data-os='darwin'] {
+    --app-pad-top: 44px;
+  }
+
   html {
     background-color: var(--color-ink);
     color-scheme: dark;
@@ -23,15 +39,16 @@
   }
 
   /* 应用外壳：整页竖向布局，内容区可滚动，页脚贴底。
-     外边距沿用黄金比例（φ² 上/右、φ³ 左），并与安全区取较大值。 */
+     安全区统一由 body 的 padding 兜底，内部元素不要再重复加 env()。 */
 
-  /* 注意：body 不设背景色，否则会盖住 -z-10 的固定背景图层 */
+  /* 底色统一交给 html，body 不要设背景色 */
   body {
     @apply flex min-h-dvh flex-col overflow-x-hidden font-sans text-fg antialiased select-none;
 
-    /* padding-top: max(2.618rem, env(safe-area-inset-top)); */
-    /* padding-right: max(2.618rem, env(safe-area-inset-right)); */
-    /* padding-left: max(4.236rem, env(safe-area-inset-left)); */
+    padding: max(var(--app-pad-top), env(safe-area-inset-top))
+      max(var(--app-pad-x), env(safe-area-inset-right))
+      max(var(--app-pad-bottom), env(safe-area-inset-bottom))
+      max(var(--app-pad-x), env(safe-area-inset-left));
 
     /* 背景区域可拖动窗口，交互元素在下方单独 opt-out */
     --wails-draggable: drag;

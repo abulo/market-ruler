@@ -174,7 +174,7 @@ onMounted(() => {
 
     <hr class="m-0 w-full border-0 border-t border-white/10" />
     <footer
-      class="grid w-full grid-cols-[1fr_auto_1fr] items-center pt-[11px] pr-2 pb-[max(11px,env(safe-area-inset-bottom))] text-[12.5px] text-muted max-sm:gap-1 max-sm:pb-[max(11px,env(safe-area-inset-bottom))] max-sm:text-[11px]"
+      class="grid w-full grid-cols-[1fr_auto_1fr] items-center pt-[11px] text-[12.5px] text-muted max-sm:gap-1 max-sm:text-[11px]"
     >
       <span class="inline-flex items-center gap-[7px] justify-self-start whitespace-nowrap">{{
         wailsVersion
@@ -219,7 +219,7 @@ onMounted(() => {
     <!-- Toast: shows the greeting returned by the Go backend (overlay, so it never
          reflows the layout). -->
     <div
-      class="fixed top-[max(1.618rem,env(safe-area-inset-top))] right-[max(1.618rem,env(safe-area-inset-right))] z-20 inline-flex max-w-[min(86vw,420px)] flex-col items-start gap-[3px] rounded-[14px] border border-white/10 bg-[#0d111c]/72 px-4 py-[11px] text-[15px] leading-[1.45] text-fg shadow-[0_16px_44px_rgba(0,0,0,0.45)] backdrop-blur-xl transition duration-300 ease-out"
+      class="fixed top-[max(var(--app-pad-top),env(safe-area-inset-top))] right-[max(var(--app-pad-x),env(safe-area-inset-right))] z-20 inline-flex max-w-[min(86vw,420px)] flex-col items-start gap-[3px] rounded-[14px] border border-white/10 bg-[#0d111c]/72 px-4 py-[11px] text-[15px] leading-[1.45] text-fg shadow-[0_16px_44px_rgba(0,0,0,0.45)] backdrop-blur-xl transition duration-300 ease-out"
       :class="
         toastVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-4 opacity-0'
       "

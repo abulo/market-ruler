@@ -27,8 +27,10 @@ tasks:
           OBFUSCATED: '{{.OBFUSCATED}}'
           GARBLE_ARGS: '{{.GARBLE_ARGS}}'
     vars:
-      # Default to CGO_ENABLED=0 if not explicitly set
-      CGO_ENABLED: '{{.CGO_ENABLED | default "0"}}'
+      # 本项目 sqlite（mattn/go-sqlite3）与嵌入版 duckdb 都强制要求 cgo，
+      # CGO_ENABLED=0 会把它们的源文件全部排除在 build constraints 之外，
+      # 因此默认 1：非 Windows 宿主上自动走 build:docker（mingw-w64 工具链）。
+      CGO_ENABLED: '{{.CGO_ENABLED | default "1"}}'
 
   build:native:
     summary: Builds the application using native Go cross-compilation
@@ -85,6 +87,10 @@ tasks:
           ARCH: '{{.ARCH}}'
       - docker run --rm -v "{{.ROOT_DIR}}:/app" {{.DOCKER_MOUNTS}} -e APP_NAME="{{.APP_NAME}}" {{if .EXTRA_TAGS}}-e EXTRA_TAGS="{{.EXTRA_TAGS}}"{{end}} {{if eq .OBFUSCATED "true"}}-e OBFUSCATED=true{{end}} {{if .GARBLE_ARGS}}-e GARBLE_ARGS="{{.GARBLE_ARGS}}"{{end}} {{.CROSS_IMAGE}} windows {{.DOCKER_ARCH}}
       - cmd: docker run --rm -v "{{.ROOT_DIR}}:/app" alpine chown -R $(id -u):$(id -g) /app/bin
+        platforms: [linux, darwin]
+      # 镜像内 build.sh 的产物带 goos-goarch 后缀（bin/<app>-windows-amd64.exe），
+      # 而 NSIS / msix 打包步骤读的是 bin/<app>.exe，这里补一份同名副本对齐。
+      - cmd: cp "{{.BIN_DIR}}/{{.APP_NAME}}-windows-{{.DOCKER_ARCH}}.exe" "{{.BIN_DIR}}/{{.APP_NAME}}.exe"
         platforms: [linux, darwin]
       - rm -f *.syso
     vars:
