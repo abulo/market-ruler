@@ -104,13 +104,21 @@ tasks:
     deps:
       - task: build
     cmds:
-      - task: create:appimage
+      # AppImage 只能在 Linux 宿主上生成（wails3 generate appimage 依赖 ldd 与
+      # linuxdeploy，二者都是 Linux 原生工具）。macOS / Windows 宿主跳过这一步，
+      # 只产出 deb / rpm / archlinux；AppImage 交给 Linux 机器或 CI 的 ubuntu-latest。
+      - task: '{{if eq OS "linux"}}create:appimage{{else}}create:appimage:skipped{{end}}'
       - task: create:deb
       - task: create:rpm
       - task: create:aur
 
+  create:appimage:skipped:
+    internal: true
+    cmds:
+      - 'echo "跳过 AppImage：需要 Linux 宿主（ldd / linuxdeploy），当前 OS={{OS}}；deb / rpm / archlinux 照常生成"'
+
   create:appimage:
-    summary: Creates an AppImage
+    summary: Creates an AppImage (Linux host only)
     dir: build/linux/appimage
     deps:
       - task: build
