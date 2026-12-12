@@ -24,17 +24,16 @@
     @apply flex min-h-dvh flex-col overflow-x-hidden font-sans antialiased select-none;
 
     /* 默认（macOS）：隐藏式标题栏下顶部留 22px，给红绿灯让位 */
-    padding: 28px 16px 16px;
-
-    /* 背景区域可拖动窗口，交互元素在下方单独 opt-out */
-    --wails-draggable: drag;
+    /* padding-left: 16px; */
+    /* padding-right: 16px; */
+    /* padding-bottom: 16px; */
   }
 
   /* Windows / Linux 用原生标题栏，顶部不需要额外留白 */
-  html[data-os='windows'] body,
+  /* html[data-os='windows'] body,
   html[data-os='linux'] body {
     padding-top: 0;
-  }
+  } */
 
   /* 框架挂载节点不参与布局，让 body 的 flex 直接作用于页面内容 */
   #app {
@@ -53,5 +52,10 @@
   input,
   textarea {
     user-select: text;
+  }
+
+  /* 拖动 */
+  .draggable {
+    --wails-draggable: drag;
   }
 }
