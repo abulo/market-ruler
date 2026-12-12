@@ -14,11 +14,11 @@ import (
 	"sync"
 	"time"
 
+	"market-ruler/backend/pkg/logger"
+
 	"github.com/alifiroozi80/duckdb"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-
-	"market-ruler/backend/pkg/logger"
 )
 
 // AppName 用户数据根目录名称
