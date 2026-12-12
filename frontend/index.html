@@ -6,16 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Market Ruler</title>
     <script>
-      // 标记宿主平台，供 main.css 按平台调整窗口内边距：
-      // macOS 用隐藏式标题栏，顶部要留出红绿灯的位置；Windows / Linux 是原生标题栏。
-      // 必须同步执行（首帧前），否则 macOS 上顶部留白会先按默认值渲染再跳变。
-      // 注意 iPhone / iPad 的 UA 里同样含 "Mac OS X"，必须先排除。
+      // 标记宿主平台，供 CSS / Tailwind 按平台写样式（如 macOS 隐藏式标题栏要留红绿灯位置）。
+      // 必须同步执行（首帧前），否则 macOS 上会先按默认值渲染再跳变。
+      // 首选 Wails 注入的 window._wails.environment.OS（值来自 Go 的 runtime.GOOS：
+      // darwin / windows / linux / ios / android），它在页面脚本之前就绪，最权威；
+      // 纯浏览器（vite dev、前端单测）里没有这个对象，再用 UA 兜底。
       ;(function () {
-        var ua = navigator.userAgent
-        var os = 'linux'
-        if (/iPhone|iPad|iPod/.test(ua)) os = 'ios'
-        else if (/Mac/.test(ua)) os = 'darwin'
-        else if (/Win/.test(ua)) os = 'windows'
+        var os = ''
+        try {
+          os = (window._wails && window._wails.environment && window._wails.environment.OS) || ''
+        } catch (e) {}
+        if (!os) {
+          var ua = navigator.userAgent
+          if (/iPhone|iPad|iPod/.test(ua)) os = 'ios'
+          else if (/Mac/.test(ua)) os = 'darwin'
+          else if (/Win/.test(ua)) os = 'windows'
+          else os = 'linux'
+        }
         document.documentElement.dataset.os = os
       })()
     </script>

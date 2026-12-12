@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import wails from '@wailsio/runtime/plugins/vite'
+import { codeInspectorPlugin } from 'code-inspector-plugin'
 
 // Vite 8 的打包内核是 Rolldown，JS/TS 转译与压缩由 Oxc 承担。
 // https://vite.dev/config/
@@ -31,5 +32,13 @@ export default defineConfig({
     sourcemap: false,
     reportCompressedSize: true,
   },
-  plugins: [vue(), tailwindcss(), wails('./src/bindings')],
+  plugins: [
+    vue(),
+    tailwindcss(),
+    wails('./src/bindings'),
+    codeInspectorPlugin({
+      bundler: 'vite',
+      hideConsole: true,
+    }),
+  ],
 })

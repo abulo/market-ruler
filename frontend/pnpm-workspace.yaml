@@ -1,3 +1,5 @@
+allowBuilds:
+  node-pty: set this to true or false
 minimumReleaseAgeExclude:
   - '@volar/language-core@2.4.32'
   - '@volar/language-service@2.4.32'
