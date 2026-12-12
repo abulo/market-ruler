@@ -15,3 +15,4 @@ build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 # AppImage 中间产物（linux:create:appimage 生成，仅保留 build.sh 脚本）
 build/linux/appimage/*
 !build/linux/appimage/build.sh
+.DS_Store
