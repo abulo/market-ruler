@@ -19,7 +19,7 @@ permissions:
 jobs:
   # 后端：需要 cgo（sqlite / duckdb），Linux 上还要 GTK4 + WebKitGTK 才能编译 Wails 后端
   go:
-    name: Go build & vet
+    name: Go build, vet & test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,10 +45,15 @@ jobs:
       # 却没有 main 函数的平台入口，go build 会报 “function main is undeclared”。
       - name: go vet
         run: go vet . ./backend/...
+      # 单元测试只跑 backend：这些包不依赖 GTK / WebKit，ubuntu 上 cgo + gcc 即可。
+      # 不跑根包——根包的 init() 会直接打开 $HOME/market-ruler 下的 duckdb，
+      # 而 duckdb 是单写锁，一旦有实例在跑就会 "Conflicting lock"。
+      # 测试内部会用 t.TempDir() 重设 HOME，不污染 runner。
+      - name: go test
+        run: CGO_ENABLED=1 go test ./backend/... -count=1 -cover
 
       - name: go build
         run: go build . ./backend/...
-
   # 前端：先补 bindings（后端生成物，不入库），再跑类型检查 / lint / 构建
   frontend:
     name: Frontend lint & build
