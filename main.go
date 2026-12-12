@@ -2,11 +2,13 @@ package main
 
 import (
 	"embed"
-
 	"log"
-	"market-ruler/backend/initial"
-	"market-ruler/backend/pkg/migrator"
+	"log/slog"
 	"time"
+
+	"market-ruler/backend/initial"
+	"market-ruler/backend/pkg/logger"
+	"market-ruler/backend/pkg/migrator"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -26,8 +28,36 @@ func init() {
 	application.RegisterEvent[string]("time")
 
 	// 初始化用户数据目录（$HOME/market-ruler/data、logs）与 SQLite / DuckDB 连接
-	initial.MustGet()
-	migrator.Migrate()
+	paths := initial.MustGet().Paths()
+
+	// 日志必须在建库之后（需要 LogDir）、迁移之前初始化：
+	// 这样迁移期的 SQL 与 Wails runtime 日志都会落到同一个按日切分的文件里
+	lg, err := logger.New(logger.Option{
+		Dir:      paths.LogDir,
+		Prefix:   initial.AppName,
+		Level:    logger.LevelFromEnv("LOG_LEVEL", slog.LevelInfo),
+		Console:  true, // 开发/终端启动时可同步看 stderr，打包后无副作用
+		KeepDays: 14,
+	})
+	if err != nil {
+		log.Fatalf("初始化日志失败: %v", err)
+	}
+	logger.Set(lg)
+	slog.SetDefault(lg.Slog()) // 任何用默认 slog 的第三方库也走同一出口
+	log.SetOutput(lg.Writer()) // 接管标准库 log（migrator、Wails 少量 log.Println）
+	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
+
+	logger.Info("应用启动",
+		"app", initial.AppName,
+		"log_dir", paths.LogDir,
+		"sqlite", paths.SQLitePath,
+		"duckdb", paths.DuckPath,
+		"log_level", logger.LevelFromEnv("LOG_LEVEL", slog.LevelInfo).String(),
+	)
+
+	if err := migrator.Migrate(); err != nil {
+		logger.Error("数据库迁移失败", "err", err.Error())
+	}
 }
 
 // main function serves as the application's entry point. It initializes the application, creates a window,
@@ -46,6 +76,9 @@ func main() {
 		Services: []application.Service{
 			application.NewService(&GreetService{}),
 		},
+		// 注入自研 logger：Wails runtime（启动信息、平台信息、asset server、message processor）
+		// 全部走这一出口；不注入时 Release 构建会退化为 io.Discard，日志直接丢失
+		Logger: logger.L(),
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -65,9 +98,9 @@ func main() {
 		Width:  1000,
 		Height: 618,
 		Mac: application.MacWindow{
-			InvisibleTitleBarHeight: 50,
-			Backdrop:                application.MacBackdropTranslucent,
-			TitleBar:                application.MacTitleBarHiddenInset,
+			// InvisibleTitleBarHeight: 50,
+			Backdrop: application.MacBackdropTranslucent,
+			TitleBar: application.MacTitleBarHidden,
 		},
 		BackgroundColour: application.NewRGB(6, 7, 15),
 		URL:              "/",
@@ -86,8 +119,23 @@ func main() {
 	// Run the application. This blocks until the application has been exited.
 	err := app.Run()
 
+	// 退出前收尾：记录退出原因、关闭数据库与日志文件句柄
+	logger.Info("应用退出", "err", errString(err))
+	if closeErr := initial.MustGet().Proxy().CloseAll(); closeErr != nil {
+		logger.Warn("关闭数据库连接失败", "err", closeErr.Error())
+	}
+	_ = logger.Get().Close()
+
 	// If an error occurred while running the application, log it and exit.
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// errString 把 error 转成日志字段用的字符串，避免 nil 被格式化成语义不明的 "<nil>"
+func errString(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
 }

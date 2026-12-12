@@ -17,7 +17,8 @@ import (
 	"github.com/alifiroozi80/duckdb"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+
+	"market-ruler/backend/pkg/logger"
 )
 
 // AppName 用户数据根目录名称
@@ -237,10 +238,11 @@ func (m *Manager) InitDB() error {
 	paths := m.paths
 
 	// sqlite 为业务主库：单文件、低并发写；迁移阶段由 GORM 建表，
-	// 关闭外键约束检查以兼容历史表结构，logger.Info 便于开发期观察 SQL
+	// 关闭外键约束检查以兼容历史表结构。
+	// SQL 日志交给项目自研的 logger.GormLogger，与业务日志同文件（默认只记失败与慢查询）
 	sqliteDB, err := gorm.Open(sqlite.Open(paths.SQLitePath), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
-		Logger:                                   logger.Default.LogMode(logger.Info),
+		Logger:                                   logger.NewGorm(),
 	})
 	if err != nil {
 		return err
@@ -249,7 +251,7 @@ func (m *Manager) InitDB() error {
 
 	// 嵌入式 duckdb 用于分析型查询（列存、聚合快），与 sqlite 并存互不影响
 	duckDB, err := gorm.Open(duckdb.Open(paths.DuckPath), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
+		Logger: logger.NewGorm(),
 	})
 	if err != nil {
 		return err

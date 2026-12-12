@@ -1,8 +1,8 @@
 package migrator
 
 import (
-	"log"
 	"market-ruler/backend/initial"
+	"market-ruler/backend/pkg/logger"
 	"market-ruler/backend/pkg/model"
 )
 
@@ -22,8 +22,9 @@ func Migrate() error {
 		&model.Company{},
 		&model.StockCompany{},
 	); err != nil {
-		log.Printf("AutoMigrate 失败: %v", err)
+		logger.Error("数据库迁移失败", "err", err.Error())
 		return err
 	}
+	logger.Info("数据库迁移完成", "tables", 13)
 	return nil
 }
