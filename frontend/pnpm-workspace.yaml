@@ -1,5 +1,5 @@
 allowBuilds:
-  node-pty: set this to true or false
+  node-pty: true
 minimumReleaseAgeExclude:
   - '@volar/language-core@2.4.32'
   - '@volar/language-service@2.4.32'
@@ -12,3 +12,5 @@ minimumReleaseAgeExclude:
   - vxe-pc-ui@4.21.25
   - vxe-table@4.24.12 || 4.24.14
   - vue-router@5.7.1
+  - eslint-scope@9.1.3
+  - eslint@10.17.0
