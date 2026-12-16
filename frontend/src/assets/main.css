@@ -16,20 +16,35 @@
 }
 
 @layer base {
+  /* 整页底色：深色主题下来自 vxe 变量（#121212）。
+     html/body 自身必须带底色——vxe 的深色只画在 layout-container/header/footer 上，
+     .vxe-layout-body 是透明背景，没被铺到的缝隙（视口与布局差几像素、拖拽条等）
+     会直接露出 WebView 的默认白底。 */
   html {
+    @apply h-full;
+
+    background-color: var(--vxe-ui-layout-background-color, #121212);
+    overscroll-behavior: none;
     text-size-adjust: 100%;
   }
 
   body {
     @apply flex min-h-dvh flex-col overflow-x-hidden font-sans antialiased select-none;
 
+    background-color: var(--vxe-ui-layout-background-color, #121212);
+    overscroll-behavior: none;
+
     /* 默认（macOS）：隐藏式标题栏下顶部留 22px，给红绿灯让位 */
+
     /* padding-left: 16px; */
+
     /* padding-right: 16px; */
+
     /* padding-bottom: 16px; */
   }
 
   /* Windows / Linux 用原生标题栏，顶部不需要额外留白 */
+
   /* html[data-os='windows'] body,
   html[data-os='linux'] body {
     padding-top: 0;
@@ -58,4 +73,14 @@
   .draggable {
     --wails-draggable: drag;
   }
+}
+
+/* vxe 滚动条滑块在深色下是 rgba(255,255,255,.4)，横向滚动时它压在内容区最底部，
+   看起来就是"一块比主体更亮的背景"。这里只压暗 vxe 布局体内部的滚动条。
+   注意：必须写在 @layer 之外——vxe 的 style.css 是未分层样式，
+   分层规则优先级永远低于未分层规则，放进去不生效。 */
+.vxe-layout-body--scrollbar .vxe-scrollbar.theme--dark {
+  --vxe-ui-scrollbar-thumb-background-color: rgb(255 255 255 / 16%);
+  --vxe-ui-scrollbar-thumb-hover-background-color: rgb(255 255 255 / 24%);
+  --vxe-ui-scrollbar-thumb-active-background-color: rgb(255 255 255 / 32%);
 }
