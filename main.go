@@ -104,6 +104,9 @@ func main() {
 		},
 		BackgroundColour: application.NewRGB(6, 7, 15),
 		URL:              "/",
+		// 禁止右键菜单：该选项只在 Windows(WebView2) 生效（wails v3.1.0 未实现 mac/linux 分支），
+		// macOS / Linux 由 index.html 里 contextmenu 的 preventDefault 负责，两处配合实现三平台一致。
+		// DefaultContextMenuDisabled: true,
 	})
 
 	// Create a goroutine that emits an event containing the current time every second.

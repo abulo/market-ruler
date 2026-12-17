@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Market Ruler</title>
     <script>
+      // 禁止右键菜单：
+      // macOS(WKWebView)、Linux(WebKitGTK) 的原生右键菜单由页面 contextmenu 事件决定，
+      // 在捕获阶段 preventDefault 即可彻底关掉；Windows(WebView2) 还要同时在 Go 侧
+      // 开 DefaultContextMenuDisabled（见 main.go），两者配合才能三平台一致。
+      // 放在这里而不是 main.ts，是为了在 Vue 挂载前就生效，dev 与产物行为一致。
+      // window.addEventListener('contextmenu', (e) => e.preventDefault(), { capture: true })
+
       // 标记宿主平台，供 CSS / Tailwind 按平台写样式（如 macOS 隐藏式标题栏要留红绿灯位置）。
       // 必须同步执行（首帧前），否则 macOS 上会先按默认值渲染再跳变。
       // 首选 Wails 注入的 window._wails.environment.OS（值来自 Go 的 runtime.GOOS：

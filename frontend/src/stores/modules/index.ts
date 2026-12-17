@@ -7,7 +7,7 @@ import {
   VxeComponentIsVScrollbar,
 } from 'vxe-pc-ui'
 
-const currTheme = (localStorage.getItem('VXE_THEME') || 'light') as 'dark' | 'light'
+const currTheme = (localStorage.getItem('VXE_THEME') || 'dark') as 'dark' | 'light'
 const currComponentsSize = (localStorage.getItem('VXE_COMPONENTS_SIZE') ||
   '') as VxeComponentSizeType
 const componentsVScrollbar = (localStorage.getItem('VXE_COMPONENTS_VIRTUAL_SCROLLBAR') !==
@@ -39,11 +39,11 @@ export const useGlobalStore = defineStore<'global', GlobalState>('global', {
       VxeUI.setTheme(name)
       localStorage.setItem('VXE_THEME', name)
     },
-    setComponentsSize(size: VxeComponentSizeType) {
+    setSize(size: VxeComponentSizeType) {
       this.size = size
       localStorage.setItem('VXE_COMPONENTS_SIZE', size || '')
     },
-    setComponentsVScrollbar(isScrollbar: VxeComponentIsVScrollbar) {
+    setScrollbar(isScrollbar: VxeComponentIsVScrollbar) {
       this.scrollbar = isScrollbar
       localStorage.setItem('VXE_COMPONENTS_VIRTUAL_SCROLLBAR', isScrollbar ? 'true' : 'false')
       location.reload()
