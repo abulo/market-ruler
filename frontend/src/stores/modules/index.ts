@@ -2,24 +2,65 @@ import { defineStore } from 'pinia'
 import { GlobalState } from '@/stores/interface'
 import {
   VxeUI,
+  VxeGlobalThemeName,
   VxeGlobalI18nLocale,
   VxeComponentSizeType,
   VxeComponentIsVScrollbar,
 } from 'vxe-pc-ui'
 
-const currTheme = (localStorage.getItem('VXE_THEME') || 'dark') as 'dark' | 'light'
+const currTheme = (localStorage.getItem('VXE_THEME') || 'light') as 'light' | 'dark'
 const currComponentsSize = (localStorage.getItem('VXE_COMPONENTS_SIZE') ||
   '') as VxeComponentSizeType
 const componentsVScrollbar = (localStorage.getItem('VXE_COMPONENTS_VIRTUAL_SCROLLBAR') !==
   'false') as VxeComponentIsVScrollbar
 const currLanguage = (localStorage.getItem('VXE_LANGUAGE') || 'zh-CN') as VxeGlobalI18nLocale
+const currPrimaryColor = localStorage.getItem('VXE_PRIMARY_COLOR') || ''
 
 VxeUI.setLanguage(currLanguage)
 setTimeout(() => {
   VxeUI.setTheme(currTheme)
 })
 
-export const useGlobalStore = defineStore<'global', GlobalState>('global', {
+const updatePrimaryColor = (color: string) => {
+  if (color) {
+    document.documentElement.style.setProperty('--vxe-ui-font-primary-color', color)
+    document.documentElement.style.setProperty(
+      '--vxe-ui-font-primary-tinge-color',
+      VxeUI.color.lighten(color, 28),
+    )
+    document.documentElement.style.setProperty(
+      '--vxe-ui-font-primary-lighten-color',
+      VxeUI.color.lighten(color, 6),
+    )
+    document.documentElement.style.setProperty(
+      '--vxe-ui-font-primary-darken-color',
+      VxeUI.color.darken(color, 12),
+    )
+    document.documentElement.style.setProperty(
+      '--vxe-ui-font-primary-disabled-color',
+      VxeUI.color.lighten(color, 15),
+    )
+  } else {
+    document.documentElement.style.removeProperty('--vxe-ui-font-primary-color')
+    document.documentElement.style.removeProperty('--vxe-ui-font-primary-tinge-color')
+    document.documentElement.style.removeProperty('--vxe-ui-font-primary-lighten-color')
+    document.documentElement.style.removeProperty('--vxe-ui-font-primary-darken-color')
+    document.documentElement.style.removeProperty('--vxe-ui-font-primary-disabled-color')
+  }
+}
+
+if (currPrimaryColor) {
+  updatePrimaryColor(currPrimaryColor)
+}
+
+/**
+ * 不要写 defineStore<'global', GlobalState>：
+ * 显式只给前两个类型参数时，后两个（Getters / Actions）会退回默认值 {}，
+ * 得到的类型是 Store<'global', GlobalState, {}, {}>，store 上所有 action 都不可见
+ * （表现为 globalStore.setPrimaryColor 报 “Property does not exist”）。
+ * 交给推断即可：S 来自 state，G 来自 getters，A 来自 actions。
+ */
+export const useGlobalStore = defineStore('global', {
   // 修改默认值之后，需清除 localStorage 数据
   state: (): GlobalState => ({
     // 当前系统语言
@@ -32,15 +73,21 @@ export const useGlobalStore = defineStore<'global', GlobalState>('global', {
     loading: false,
     // 当前页面是否显示滚动条
     scrollbar: componentsVScrollbar,
+    // 主题颜色
+    primaryColor: currPrimaryColor,
   }),
   actions: {
-    setTheme(name: 'dark' | 'light') {
-      this.theme = name || 'light'
-      VxeUI.setTheme(name)
-      localStorage.setItem('VXE_THEME', name)
+    // vxe 的 VxeGlobalThemeName 是 null | '' | 'default' | 'light' | 'dark'，
+    // 比本 store 的 'light' | 'dark' 宽；这里统一收敛再落库，保证 state / localStorage 里不出现空值
+    setTheme(name: VxeGlobalThemeName) {
+      const theme: 'light' | 'dark' = name === 'dark' ? 'dark' : 'light'
+      this.theme = theme
+      VxeUI.setTheme(theme)
+      localStorage.setItem('VXE_THEME', theme)
     },
     setSize(size: VxeComponentSizeType) {
-      this.size = size
+      this.size = size || ''
+      // VxeComponentSizeType 含 null，localStorage 只收 string，必须兜底
       localStorage.setItem('VXE_COMPONENTS_SIZE', size || '')
     },
     setScrollbar(isScrollbar: VxeComponentIsVScrollbar) {
@@ -53,5 +100,10 @@ export const useGlobalStore = defineStore<'global', GlobalState>('global', {
       VxeUI.setLanguage(language)
       localStorage.setItem('VXE_LANGUAGE', language)
     },
-  }
+    setPrimaryColor(color: string) {
+      updatePrimaryColor(color)
+      this.primaryColor = color
+      localStorage.setItem('VXE_PRIMARY_COLOR', color)
+    },
+  },
 })

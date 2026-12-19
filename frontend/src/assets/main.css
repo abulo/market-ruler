@@ -28,8 +28,10 @@
     text-size-adjust: 100%;
   }
 
+  /* body 必须给确定高度：html/body 一旦是 auto，vxe-layout-container 的 height:100%
+     就失去参照，整条 flex 链会塌成内容高（布局底部的留白/异色块都由此而来）。 */
   body {
-    @apply flex min-h-dvh flex-col overflow-x-hidden font-sans antialiased select-none;
+    @apply flex h-full min-h-dvh flex-col overflow-x-hidden font-sans antialiased select-none;
 
     background-color: var(--vxe-ui-layout-background-color, #121212);
     overscroll-behavior: none;

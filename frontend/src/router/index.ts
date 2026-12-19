@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router'
 
-import IndexLayout from '@/layout/index.vue'
+import Index from '@/layout/index.vue'
 import HomeView from '@/views/HomeView.vue'
 
 /**
@@ -14,8 +14,8 @@ import HomeView from '@/views/HomeView.vue'
 const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
-    name: 'indexLayout',
-    component: IndexLayout,
+    name: 'default',
+    component: Index,
     children: [
       {
         // 空路径表示父级本身，即 '/'

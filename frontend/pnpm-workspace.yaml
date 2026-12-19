@@ -1,4 +1,5 @@
 allowBuilds:
+  '@parcel/watcher': true
   node-pty: true
 minimumReleaseAgeExclude:
   - '@volar/language-core@2.4.32'

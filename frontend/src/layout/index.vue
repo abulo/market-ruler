@@ -1,63 +1,132 @@
 <template>
-  <vxe-layout-container class="h-screen w-screen">
-    <div class="h-screen w-screen flex flex-col">
-      <div v-if="isMac" class="draggable h-8 w-screen"></div>
-      <div class="w-screen pl-2 pr-2 pb-2" :class="isMac ? 'h-[calc(100vh-32px)]' : 'h-screen'">
-        <vxe-layout-container vertical>
-          <vxe-layout-header>
-            <div style="">头部</div>
-          </vxe-layout-header>
-
-          <vxe-layout-container>
-            <vxe-layout-aside :collapsed="!showLeftAside">
-              <div style="">菜单</div>
-            </vxe-layout-aside>
-
-            <vxe-layout-container vertical>
-              <vxe-layout-body show-backtop :backtop-config="backtopConfig" :loading="loading">
-                <vxe-button mode="text" status="error" @click="openLoading">点击加载中</vxe-button>
-                <vxe-button mode="text" status="error" @click="toggleLeftAside"
-                  >点击展开/收起左侧</vxe-button
-                >
-                <RouterView />
-              </vxe-layout-body>
-            </vxe-layout-container>
-          </vxe-layout-container>
-          <vxe-layout-footer>
-            <div style="">底部</div>
-          </vxe-layout-footer>
+  <div v-if="isMac" class="flex draggable h-8 w-screen"></div>
+  <vxe-layout-container :class="['app-container p-2', pageName]" vertical>
+      <vxe-layout-header>
+        <LayoutHeader></LayoutHeader>
+      </vxe-layout-header>
+      <vxe-layout-container>
+        <vxe-layout-aside
+          class="layout-aside"
+          :width="asideWidth"
+          :collapsed="!showLeft"
+          :scrollbar-config="scrollbarConfig"
+        >
+          <LayoutAside></LayoutAside>
+        </vxe-layout-aside>
+        <vxe-layout-container class="layout-content-container page-container" vertical>
+          <vxe-layout-body class="layout-body" show-backtop :backtop-config="backtopConfig">
+            <div class="body-view">
+              <router-view />
+            </div>
+          </vxe-layout-body>
+          <div v-if="showOperBtn" class="oper-wrapper">
+            <div class="oper-btn" @click="showLeft = !showLeft">
+              <i :class="showLeft ? 'vxe-icon-arrow-left' : 'vxe-icon-arrow-right'"></i>
+            </div>
+          </div>
         </vxe-layout-container>
-      </div>
-    </div>
+      </vxe-layout-container>
+      <vxe-layout-footer class="layout-footer">
+        <LayoutFooter></LayoutFooter>
+      </vxe-layout-footer>
   </vxe-layout-container>
 </template>
 
 <script setup lang="ts">
 defineOptions({
-  name: 'IndexLayout',
+  name: 'LayoutIndex',
 })
-import { usePlatform } from '@/utils/platform'
-import { reactive, ref } from 'vue'
+import { ref, computed, reactive } from 'vue'
 import { VxeLayoutBodyPropTypes } from 'vxe-pc-ui'
+import { useRoute } from 'vue-router'
+import XEUtils from 'xe-utils'
+import LayoutHeader from './header.vue'
+import LayoutAside from './aside.vue'
+import LayoutFooter from './footer.vue'
+import { usePlatform } from '@/utils/platform'
 const { isMac } = usePlatform()
-const loading = ref(false)
-const showLeftAside = ref(true)
+const asideWidth = ref(360)
+const route = useRoute()
+const showLeft = ref(true)
+if (window.innerWidth > 2000) {
+  asideWidth.value = 500
+} else if (window.innerWidth > 1600) {
+  asideWidth.value = 400
+} else if (window.innerWidth < 1000) {
+  asideWidth.value = 300
+}
 
 const backtopConfig = reactive<VxeLayoutBodyPropTypes.BacktopConfig>({
+  position: 'fixed',
   circle: true,
-  status: 'primary',
 })
 
-const toggleLeftAside = () => {
-  showLeftAside.value = !showLeftAside.value
-}
+const scrollbarConfig = reactive<VxeLayoutBodyPropTypes.ScrollbarConfig>({
+  viewInnerClassName: 'layout-aside-inner',
+})
 
-const openLoading = () => {
-  loading.value = true
-  setTimeout(() => {
-    loading.value = false
-  }, 3000)
-}
+const pageName = computed(() => {
+  return route ? XEUtils.kebabCase(`${String(route.name)}`) : ''
+})
+
+const showOperBtn = computed(() => {
+  return true
+})
 </script>
 
-<style scoped></style>
+<style lang="scss">
+.app-container {
+  .layout-content-container {
+    position: relative;
+    box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.12);
+  }
+  .layout-body {
+    /* 占满右侧内容容器的剩余空间：vxe 只给了 flex-grow:1，
+       一旦祖先拿不到确定高度，body 就会塌成内容高度（底部露出空白/异色块） */
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+
+    .vxe-layout-body--inner,
+    .vxe-layout-body--scrollbar-inner {
+      position: relative;
+      /* 内容不足一屏时也让滚动区撑满，页面背景才铺到底 */
+      min-height: 100%;
+      padding: 16px;
+    }
+  }
+  .oper-wrapper {
+    position: absolute;
+    top: 46vh;
+    left: 0.2em;
+    width: var(--vxe-ui-splitter-handle-bar-horizontal-action-btn-width);
+    font-size: 14px;
+    z-index: 33;
+    .oper-btn {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      height: var(--vxe-ui-splitter-handle-bar-horizontal-action-btn-height);
+      width: 100%;
+      border-radius: 4px;
+      background-color: var(--vxe-ui-splitter-handle-button-background-color);
+      pointer-events: all;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.1s ease-in-out;
+      &:hover {
+        color: #ffffff;
+        background-color: var(--vxe-ui-font-primary-color);
+      }
+      &:active {
+        transform: scale(0.9);
+      }
+      i {
+        font-size: 0.5em;
+      }
+    }
+  }
+}
+</style>

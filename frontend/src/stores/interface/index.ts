@@ -18,4 +18,5 @@ export type GlobalState = {
   theme: VxeGlobalThemeName
   loading: boolean
   scrollbar: VxeComponentIsVScrollbar
+  primaryColor: string | ''
 }

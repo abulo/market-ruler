@@ -1,5 +1,5 @@
 <template>
-  <vxe-layout-container :size="size" :use-scrollbar="scrollbar">
+  <vxe-layout-container class="flex flex-col!" :size="size" :use-scrollbar="scrollbar">
     <RouterView />
     <vxe-loading :model-value="loading"></vxe-loading>
   </vxe-layout-container>
