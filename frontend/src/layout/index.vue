@@ -20,7 +20,7 @@
             </div>
           </vxe-layout-body>
           <div v-if="showOperBtn" class="oper-wrapper">
-            <div class="oper-btn" @click="showLeft = !showLeft">
+            <div class="oper-btn" @click="setAside(!showLeft)">
               <i :class="showLeft ? 'vxe-icon-arrow-left' : 'vxe-icon-arrow-right'"></i>
             </div>
           </div>
@@ -44,10 +44,24 @@ import LayoutHeader from './header.vue'
 import LayoutAside from './aside.vue'
 import LayoutFooter from './footer.vue'
 import { usePlatform } from '@/utils/platform'
+import { useGlobalStore } from '@/stores/modules'
+const globalStore = useGlobalStore()
 const { isMac } = usePlatform()
 const asideWidth = ref(360)
 const route = useRoute()
-const showLeft = ref(true)
+// const showLeft = ref(true)
+const showLeft = computed(() => globalStore.asideEnable)
+const setAside = (enable: boolean) =>{
+  globalStore.setAsideEnable(enable)
+}
+// const showLeft = computed({
+//   get() {
+//     return globalStore.asideEnable
+//   },
+//   // set(name) {
+//   //   globalStore.setTheme(name)
+//   // },
+// })
 if (window.innerWidth > 2000) {
   asideWidth.value = 500
 } else if (window.innerWidth > 1600) {

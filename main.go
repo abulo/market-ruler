@@ -4,6 +4,7 @@ import (
 	"embed"
 	"log"
 	"log/slog"
+	"runtime"
 	"time"
 
 	"market-ruler/backend/initial"
@@ -109,11 +110,25 @@ func main() {
 		// DefaultContextMenuDisabled: true,
 	})
 
+	// 菜单栏：右键菜单被禁后没有入口打开 Web Inspector，这里给一个「视图 → 打开开发者工具」。
+	// dev 构建（!production）下 OpenDevTools 角色生成真实菜单项（Alt+Command+I）；
+	// production 构建下 NewOpenDevToolsMenuItem() 返回 nil，AddRole 会跳过，发布包里自然没有这一项。
+	menu := application.NewMenu()
+	if runtime.GOOS == "darwin" {
+		// macOS 要求第一个子菜单是应用菜单，否则「关于/退出」等标准项会被塞进别的菜单里
+		menu.AddRole(application.AppMenu)
+	}
+	viewMenu := menu.AddSubmenu("视图")
+	viewMenu.AddRole(application.OpenDevTools)
+	viewMenu.AddSeparator()
+	viewMenu.AddRole(application.ToggleFullscreen)
+	app.Menu.Set(menu)
+
 	// Create a goroutine that emits an event containing the current time every second.
 	// The frontend can listen to this event and update the UI accordingly.
 	go func() {
 		for {
-			now := time.Now().Format(time.RFC1123)
+			now := time.Now().Format(time.DateTime)
 			app.Event.Emit("time", now)
 			time.Sleep(time.Second)
 		}

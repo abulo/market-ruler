@@ -15,6 +15,7 @@ const componentsVScrollbar = (localStorage.getItem('VXE_COMPONENTS_VIRTUAL_SCROL
   'false') as VxeComponentIsVScrollbar
 const currLanguage = (localStorage.getItem('VXE_LANGUAGE') || 'zh-CN') as VxeGlobalI18nLocale
 const currPrimaryColor = localStorage.getItem('VXE_PRIMARY_COLOR') || ''
+const currAsideEnable = localStorage.getItem('VXE_ASIDE_ENABLE') || true as boolean
 
 VxeUI.setLanguage(currLanguage)
 setTimeout(() => {
@@ -75,6 +76,8 @@ export const useGlobalStore = defineStore('global', {
     scrollbar: componentsVScrollbar,
     // 主题颜色
     primaryColor: currPrimaryColor,
+    // asideEnable
+    asideEnable: currAsideEnable,
   }),
   actions: {
     // vxe 的 VxeGlobalThemeName 是 null | '' | 'default' | 'light' | 'dark'，
@@ -104,6 +107,10 @@ export const useGlobalStore = defineStore('global', {
       updatePrimaryColor(color)
       this.primaryColor = color
       localStorage.setItem('VXE_PRIMARY_COLOR', color)
+    },
+    setAsideEnable(enable: boolean) {
+      this.asideEnable = enable
+      localStorage.setItem('VXE_ASIDE_ENABLE', enable)
     },
   },
 })

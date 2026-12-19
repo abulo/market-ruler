@@ -19,4 +19,5 @@ export type GlobalState = {
   loading: boolean
   scrollbar: VxeComponentIsVScrollbar
   primaryColor: string | ''
+  asideEnable: boolean
 }

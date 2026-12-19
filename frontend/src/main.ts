@@ -15,4 +15,5 @@ import zhCN from 'vxe-pc-ui/lib/language/zh-CN' // 简体中文
 import enUS from 'vxe-pc-ui/lib/language/en-US' // 英语(美国)
 VxeUI.setI18n('zh-CN', zhCN)
 VxeUI.setI18n('en-US', enUS)
+VxeUI.setLanguage('zh-CN')
 createApp(App).use(VxeUIBase).use(VxeUITable).use(router).use(pinia).mount('#app')
