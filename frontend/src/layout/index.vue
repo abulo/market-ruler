@@ -42,7 +42,7 @@
 defineOptions({
   name: 'LayoutIndex',
 })
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { VxeLayoutBodyPropTypes } from 'vxe-pc-ui'
 import { useRoute } from 'vue-router'
 import XEUtils from 'xe-utils'
@@ -53,7 +53,14 @@ import { usePlatform } from '@/utils/platform'
 import { useGlobalStore } from '@/stores/modules'
 const globalStore = useGlobalStore()
 const { isMac } = usePlatform()
-const asideWidth = ref(360)
+// 侧栏宽度按窗口宽度分档：>2000→500，>1600→400，<1000→300，其余 360
+const getAsideWidth = (width: number) => {
+  if (width > 2000) return 200
+  if (width > 1600) return 150
+  if (width < 1000) return 100
+  return 125
+}
+const asideWidth = ref(getAsideWidth(window.innerWidth))
 const route = useRoute()
 // const showLeft = ref(true)
 const showLeft = computed(() => globalStore.asideEnable)
@@ -63,21 +70,22 @@ const showScrollbar = computed(() => !!globalStore.scrollbar)
 const setAside = (enable: boolean) =>{
   globalStore.setAsideEnable(enable)
 }
-// const showLeft = computed({
-//   get() {
-//     return globalStore.asideEnable
-//   },
-//   // set(name) {
-//   //   globalStore.setTheme(name)
-//   // },
-// })
-if (window.innerWidth > 2000) {
-  asideWidth.value = 500
-} else if (window.innerWidth > 1600) {
-  asideWidth.value = 400
-} else if (window.innerWidth < 1000) {
-  asideWidth.value = 300
+// 窗口尺寸变化时重算侧栏宽度。拖拽窗口会连续触发 resize，
+// 用 120ms 防抖避免每一帧都改 aside 宽度（aside 折叠动画会被打断）
+let resizeTimer: number | undefined
+const handleResize = () => {
+  window.clearTimeout(resizeTimer)
+  resizeTimer = window.setTimeout(() => {
+    asideWidth.value = getAsideWidth(window.innerWidth)
+  }, 120)
 }
+onMounted(() => {
+  window.addEventListener('resize', handleResize)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  window.clearTimeout(resizeTimer)
+})
 
 const backtopConfig = reactive<VxeLayoutBodyPropTypes.BacktopConfig>({
   position: 'fixed',
