@@ -9,12 +9,18 @@
           class="layout-aside"
           :width="asideWidth"
           :collapsed="!showLeft"
+          :use-scrollbar="showScrollbar"
           :scrollbar-config="scrollbarConfig"
         >
           <LayoutAside></LayoutAside>
         </vxe-layout-aside>
         <vxe-layout-container class="layout-content-container page-container" vertical>
-          <vxe-layout-body class="layout-body" show-backtop :backtop-config="backtopConfig">
+          <vxe-layout-body
+            class="layout-body"
+            show-backtop
+            :use-scrollbar="showScrollbar"
+            :backtop-config="backtopConfig"
+          >
             <div class="body-view">
               <router-view />
             </div>
@@ -51,6 +57,9 @@ const asideWidth = ref(360)
 const route = useRoute()
 // const showLeft = ref(true)
 const showLeft = computed(() => globalStore.asideEnable)
+// 是否启用 vxe 自定义虚拟滚动条：直接绑定 store，切换时组件会原地重渲染，
+// 不再需要 location.reload() 整页刷新
+const showScrollbar = computed(() => !!globalStore.scrollbar)
 const setAside = (enable: boolean) =>{
   globalStore.setAsideEnable(enable)
 }

@@ -15,7 +15,11 @@ const componentsVScrollbar = (localStorage.getItem('VXE_COMPONENTS_VIRTUAL_SCROL
   'false') as VxeComponentIsVScrollbar
 const currLanguage = (localStorage.getItem('VXE_LANGUAGE') || 'zh-CN') as VxeGlobalI18nLocale
 const currPrimaryColor = localStorage.getItem('VXE_PRIMARY_COLOR') || ''
-const currAsideEnable = localStorage.getItem('VXE_ASIDE_ENABLE') || true as boolean
+// localStorage 读出来永远 string | null，不能直接 `|| true as boolean`：
+// 折叠后存的是字符串 'false'，它是 truthy，刷新后会被当成"展开"，看起来就像设置没保存。
+const asideRaw = localStorage.getItem('VXE_ASIDE_ENABLE')
+// 只有明确存过 'false' 才算折叠，其余（没存过 / 'true' / 脏数据）一律按展开处理
+const currAsideEnable = asideRaw === null ? true : asideRaw !== 'false'
 
 VxeUI.setLanguage(currLanguage)
 setTimeout(() => {
@@ -96,7 +100,9 @@ export const useGlobalStore = defineStore('global', {
     setScrollbar(isScrollbar: VxeComponentIsVScrollbar) {
       this.scrollbar = isScrollbar
       localStorage.setItem('VXE_COMPONENTS_VIRTUAL_SCROLLBAR', isScrollbar ? 'true' : 'false')
-      location.reload()
+      // 不再 location.reload()：layout/index.vue 把 store.scrollbar 绑到
+      // <vxe-layout-aside/body :use-scrollbar>，vxe 内部走 computed + v-if 原地切换，
+      // 整页刷新会把滚动位置、aside 折叠态、路由动画全部丢掉，体验很差
     },
     setLanguage(language: VxeGlobalI18nLocale) {
       this.language = language || 'zh-CN'
@@ -110,7 +116,8 @@ export const useGlobalStore = defineStore('global', {
     },
     setAsideEnable(enable: boolean) {
       this.asideEnable = enable
-      localStorage.setItem('VXE_ASIDE_ENABLE', enable)
+      // 显式写成 'true' / 'false'，与上面的读取口径一一对应
+      localStorage.setItem('VXE_ASIDE_ENABLE', String(enable))
     },
   },
 })
