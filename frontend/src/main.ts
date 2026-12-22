@@ -2,8 +2,8 @@ import { createApp } from 'vue'
 
 import App from '@/App.vue'
 import router from '@/router'
-import '@/assets/theme/light.css';
-import '@/assets/theme/dark.css';
+import '@/assets/theme/light.css'
+import '@/assets/theme/dark.css'
 import '@/assets/main.css'
 
 import VxeUIBase, { VxeUI } from 'vxe-pc-ui'

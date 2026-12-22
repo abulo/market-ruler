@@ -22,10 +22,13 @@
 defineOptions({
   name: 'LayoutAside',
 })
-import { ref, PropType, reactive } from 'vue'
+import { ref, watch, PropType, reactive } from 'vue'
+import { useRoute } from 'vue-router'
 import { VxeMenuProps, VxeScrollbarPropTypes } from 'vxe-pc-ui'
 import { Menu } from '@/interface/menu'
 import XEUtils from 'xe-utils'
+const route = useRoute()
+// const router = useRouter()
 const props = defineProps({
   navConfigList: {
     type: Array as PropType<Menu[]>,
@@ -36,7 +39,8 @@ const props = defineProps({
     default: false,
   },
 })
-const selectNavId = ref('index')
+const selectNavId = ref()
+
 const xConfig = reactive<VxeScrollbarPropTypes.XConfig>({
   visible: false,
 })
@@ -58,6 +62,33 @@ const menuOptions = reactive<VxeMenuProps>({
     routerLink: 'routerLink',
   },
 })
+
+const updateExpand = () => {
+  const routeName = route.name
+  const rest = XEUtils.findTree(
+    menuTreeList.value,
+    (item) => {
+      const { routerLink } = item
+      if (!routerLink) {
+        return false
+      }
+      if (routerLink.name === routeName) {
+        return true
+      }
+      return false
+    },
+    { children: 'children' },
+  )
+  if (rest) {
+    selectNavId.value = rest.item.name
+  }
+}
+
+watch(route, () => {
+  updateExpand()
+})
+
+updateExpand()
 </script>
 
 <style lang="scss">

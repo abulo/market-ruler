@@ -26,7 +26,6 @@
         <vxe-radio-button checked-value="light" icon="vxe-icon-sunny"></vxe-radio-button>
         <vxe-radio-button checked-value="dark" icon="vxe-icon-moon"></vxe-radio-button>
       </vxe-radio-group>
-
     </div>
   </div>
 </template>
