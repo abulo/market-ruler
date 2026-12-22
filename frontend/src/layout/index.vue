@@ -1,40 +1,46 @@
 <template>
   <div v-if="isMac" class="flex draggable h-9 w-screen app-top"></div>
   <vxe-layout-container :class="['app-container', pageName]" vertical>
-      <vxe-layout-header class="draggable">
-        <LayoutHeader />
-      </vxe-layout-header>
-      <vxe-layout-container>
-        <vxe-layout-aside
-          class="layout-aside"
-          :width="asideWidth"
-          :collapsed="!showLeft"
+    <vxe-layout-header class="draggable">
+      <LayoutHeader />
+    </vxe-layout-header>
+
+    <vxe-layout-container>
+      <vxe-layout-aside
+        class="layout-aside"
+        :width="asideWidth"
+        :collapsed="!showLeft"
+        :use-scrollbar="showScrollbar"
+        :scrollbar-config="scrollbarConfig"
+      >
+        <LayoutAside :nav-config-list="navConfigList" :show-left="showLeft" />
+      </vxe-layout-aside>
+
+      <vxe-layout-container class="layout-content-container page-container" vertical>
+        <vxe-layout-body
+          class="layout-body"
+          show-backtop
           :use-scrollbar="showScrollbar"
-          :scrollbar-config="scrollbarConfig"
+          :backtop-config="backtopConfig"
         >
-          <LayoutAside />
-        </vxe-layout-aside>
-        <vxe-layout-container class="layout-content-container page-container" vertical>
-          <vxe-layout-body
-            class="layout-body"
-            show-backtop
-            :use-scrollbar="showScrollbar"
-            :backtop-config="backtopConfig"
-          >
-            <div class="body-view">
-              <router-view />
-            </div>
-          </vxe-layout-body>
-          <div v-if="showOperBtn" class="oper-wrapper">
-            <div class="oper-btn" @click="setAside(!showLeft)">
-              <i :class="showLeft ? 'vxe-icon-arrow-left' : 'vxe-icon-arrow-right'"></i>
-            </div>
+          <div class="body-view">
+            <router-view />
           </div>
-        </vxe-layout-container>
+        </vxe-layout-body>
+        <div v-if="showOperBtn" class="oper-wrapper">
+          <div class="oper-btn" @click="setAside(!showLeft)">
+            <i :class="showLeft ? 'vxe-icon-arrow-left' : 'vxe-icon-arrow-right'"></i>
+          </div>
+        </div>
+
+        <vxe-layout-footer class="layout-footer">
+          <LayoutFooter />
+        </vxe-layout-footer>
       </vxe-layout-container>
-      <vxe-layout-footer class="layout-footer">
-        <LayoutFooter />
-      </vxe-layout-footer>
+    </vxe-layout-container>
+    <!-- <vxe-layout-footer class="layout-footer">
+          <LayoutFooter />
+        </vxe-layout-footer> -->
   </vxe-layout-container>
 </template>
 
@@ -51,6 +57,7 @@ import LayoutAside from './aside.vue'
 import LayoutFooter from './footer.vue'
 import { usePlatform } from '@/utils/platform'
 import { useGlobalStore } from '@/stores/modules'
+import { navConfigList } from '@/interface/menu'
 const globalStore = useGlobalStore()
 const { isMac } = usePlatform()
 // 侧栏宽度按窗口宽度分档：>2000→500，>1600→400，<1000→300，其余 360
@@ -67,7 +74,7 @@ const showLeft = computed(() => globalStore.asideEnable)
 // 是否启用 vxe 自定义虚拟滚动条：直接绑定 store，切换时组件会原地重渲染，
 // 不再需要 location.reload() 整页刷新
 const showScrollbar = computed(() => !!globalStore.scrollbar)
-const setAside = (enable: boolean) =>{
+const setAside = (enable: boolean) => {
   globalStore.setAsideEnable(enable)
 }
 // 窗口尺寸变化时重算侧栏宽度。拖拽窗口会连续触发 resize，
@@ -106,7 +113,7 @@ const showOperBtn = computed(() => {
 </script>
 
 <style lang="scss">
-.app-top{
+.app-top {
   border-bottom: 1px solid var(--vxe-ui-market-layout-border-color);
 }
 .app-container {
