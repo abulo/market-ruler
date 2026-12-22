@@ -10,7 +10,6 @@
         class="layout-aside"
         :width="asideWidth"
         :collapsed="!showLeft"
-        :use-scrollbar="showScrollbar"
         :scrollbar-config="scrollbarConfig"
       >
         <LayoutAside :nav-config-list="navConfigList" :show-left="showLeft" />
@@ -143,7 +142,7 @@ const showOperBtn = computed(() => {
     left: 0.2em;
     width: var(--vxe-ui-splitter-handle-bar-horizontal-action-btn-width);
     font-size: 14px;
-    z-index: 33;
+    // z-index: 1;
     .oper-btn {
       display: flex;
       flex-direction: row;

@@ -7,7 +7,13 @@
       :y-config="yConfig"
       :x-config="xConfig"
     >
-      <vxe-menu v-model="selectNavId" v-bind="menuOptions" accordion collapse-fixed :options="menuTreeList"></vxe-menu>
+      <vxe-menu
+        v-model="selectNavId"
+        v-bind="menuOptions"
+        collapse-fixed
+        :collapsed="!showLeft"
+        :options="menuTreeList"
+      ></vxe-menu>
     </vxe-scrollbar>
   </div>
 </template>
@@ -17,10 +23,7 @@ defineOptions({
   name: 'LayoutAside',
 })
 import { ref, PropType, reactive } from 'vue'
-import {
-  VxeMenuProps,
-  VxeScrollbarPropTypes,
-} from 'vxe-pc-ui'
+import { VxeMenuProps, VxeScrollbarPropTypes } from 'vxe-pc-ui'
 import { Menu } from '@/interface/menu'
 import XEUtils from 'xe-utils'
 const props = defineProps({
@@ -52,12 +55,27 @@ const menuOptions = reactive<VxeMenuProps>({
     icon: 'icon',
     linkUrl: 'linkUrl',
     linkTarget: 'linkTarget',
-    routerLink: 'routerLink'
-  }
+    routerLink: 'routerLink',
+  },
 })
 </script>
 
 <style lang="scss">
+/* collapse-fixed 的悬浮浮层有两处高度问题：
+   1. vxe 用「菜单父元素的 clientHeight」当浮层高度；菜单在 vxe-scrollbar 里时，
+      父元素是滚动内容层，高度等于内容高度（实测 2344px），浮层就跟着撑高，
+      永远没有可滚动区。这里改成 top 由 vxe 算好、高度由 top~视口底部决定。
+   2. 浮层里放滚动容器的是 column flex 子项，vxe 只给了 flex-grow:1 没给
+      min-height:0，子项默认 min-height:auto 会被内容撑开，同样滚不动。 */
+.vxe-menu--collapse-wrapper {
+  height: auto !important;
+  bottom: 0;
+  & > .vxe-menu--scrollbar-body,
+  & > .vxe-menu--body {
+    min-height: 0;
+  }
+}
+
 .layout-aside-inner {
   height: 100%;
   overflow: hidden;
@@ -72,11 +90,10 @@ const menuOptions = reactive<VxeMenuProps>({
     padding: 8px 0;
     text-align: center;
     background-color: var(--vxe-ui-market-layout-background-color);
-    box-shadow: inset 0px 12px 8px -8px rgba(0,0,0,.12);
+    box-shadow: inset 0px 12px 8px -8px rgba(0, 0, 0, 0.12);
   }
   .nav-menu {
     flex-grow: 1;
-    // border-top: 1px solid var(--vxe-ui-market-layout-border-color);
     overflow-x: hidden;
     overflow-y: auto;
   }

@@ -14,5 +14,5 @@ export interface Menu {
 
 export const navConfigList: Menu[] = [
   { name: 'index', title: '开发指南', icon: 'vxe-icon-home', routerLink: { name: 'index' } },
-  { name: 'about', title: '开发指南', icon: 'vxe-icon-home', routerLink: { name: 'about' } },
+  { name: 'about', title: '关于我们', icon: 'vxe-icon-github-fill', routerLink: { name: 'about' } },
 ]
