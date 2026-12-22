@@ -1,8 +1,8 @@
 <template>
-  <div v-if="isMac" class="flex draggable h-8 w-screen"></div>
-  <vxe-layout-container :class="['app-container p-2', pageName]" vertical>
-      <vxe-layout-header>
-        <LayoutHeader></LayoutHeader>
+  <div v-if="isMac" class="flex draggable h-9 w-screen app-top"></div>
+  <vxe-layout-container :class="['app-container', pageName]" vertical>
+      <vxe-layout-header class="draggable">
+        <LayoutHeader />
       </vxe-layout-header>
       <vxe-layout-container>
         <vxe-layout-aside
@@ -12,7 +12,7 @@
           :use-scrollbar="showScrollbar"
           :scrollbar-config="scrollbarConfig"
         >
-          <LayoutAside></LayoutAside>
+          <LayoutAside />
         </vxe-layout-aside>
         <vxe-layout-container class="layout-content-container page-container" vertical>
           <vxe-layout-body
@@ -33,7 +33,7 @@
         </vxe-layout-container>
       </vxe-layout-container>
       <vxe-layout-footer class="layout-footer">
-        <LayoutFooter></LayoutFooter>
+        <LayoutFooter />
       </vxe-layout-footer>
   </vxe-layout-container>
 </template>
@@ -55,10 +55,10 @@ const globalStore = useGlobalStore()
 const { isMac } = usePlatform()
 // 侧栏宽度按窗口宽度分档：>2000→500，>1600→400，<1000→300，其余 360
 const getAsideWidth = (width: number) => {
-  if (width > 2000) return 200
-  if (width > 1600) return 150
-  if (width < 1000) return 100
-  return 125
+  if (width > 2000) return 250
+  if (width > 1600) return 200
+  if (width < 1000) return 150
+  return 180
 }
 const asideWidth = ref(getAsideWidth(window.innerWidth))
 const route = useRoute()
@@ -106,6 +106,9 @@ const showOperBtn = computed(() => {
 </script>
 
 <style lang="scss">
+.app-top{
+  border-bottom: 1px solid var(--vxe-ui-market-layout-border-color);
+}
 .app-container {
   .layout-content-container {
     position: relative;

@@ -10,7 +10,7 @@ import {
 
 const currTheme = (localStorage.getItem('VXE_THEME') || 'light') as 'light' | 'dark'
 const currComponentsSize = (localStorage.getItem('VXE_COMPONENTS_SIZE') ||
-  '') as VxeComponentSizeType
+  'mini') as VxeComponentSizeType
 const componentsVScrollbar = (localStorage.getItem('VXE_COMPONENTS_VIRTUAL_SCROLLBAR') !==
   'false') as VxeComponentIsVScrollbar
 const currLanguage = (localStorage.getItem('VXE_LANGUAGE') || 'zh-CN') as VxeGlobalI18nLocale
@@ -93,9 +93,9 @@ export const useGlobalStore = defineStore('global', {
       localStorage.setItem('VXE_THEME', theme)
     },
     setSize(size: VxeComponentSizeType) {
-      this.size = size || ''
+      this.size = size || 'mini'
       // VxeComponentSizeType 含 null，localStorage 只收 string，必须兜底
-      localStorage.setItem('VXE_COMPONENTS_SIZE', size || '')
+      localStorage.setItem('VXE_COMPONENTS_SIZE', size || 'mini')
     },
     setScrollbar(isScrollbar: VxeComponentIsVScrollbar) {
       this.scrollbar = isScrollbar

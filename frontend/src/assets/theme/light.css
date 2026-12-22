@@ -1,0 +1,7 @@
+[data-vxe-ui-theme="light"] {
+  --vxe-ui-market-primary-color: var(--vxe-ui-font-primary-color);
+  --vxe-ui-market-font-color: #606266;
+  --vxe-ui-market-layout-border-color: #ecf0f7;
+  --vxe-ui-market-layout-background-color: #fff;
+  --vxe-ui-market-layout-menu-color: #606266;
+}

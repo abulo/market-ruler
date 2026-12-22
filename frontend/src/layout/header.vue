@@ -1,5 +1,5 @@
 <template>
-  <div class="page-header">
+  <div class="page-header p-1">
     <div class="header-left">
       <!-- <a class="logo">
         <img src="/wails.png">
@@ -98,7 +98,7 @@ const sizeOptions = computed(() => {
   return [
     { label: '特大', value: 'xlarge' },
     { label: '大', value: 'large' },
-    { label: '默认', value: '' },
+    { label: '默认', value: 'default' },
     { label: '中', value: 'medium' },
     { label: '小', value: 'small' },
     { label: '迷你', value: 'mini' },
@@ -111,8 +111,8 @@ const sizeOptions = computed(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
-  min-height: 50px;
-  border-bottom: 1px solid var(--vxe-ui-docs-layout-border-color);
+  // min-height: 50px;
+  border-bottom: 1px solid var(--vxe-ui-market-layout-border-color);
   .header-left,
   .header-right {
     display: flex;
@@ -180,7 +180,7 @@ const sizeOptions = computed(() => {
   padding: 0;
   .logo {
     text-decoration: none;
-    color: var(--vxe-ui-docs-font-color);
+    color: var(--vxe-ui-market-font-color);
     padding: 0 0.4em;
     font-weight: 700;
     font-size: 18px;
