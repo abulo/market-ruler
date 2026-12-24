@@ -32,9 +32,9 @@
           </div>
         </div>
 
-        <vxe-layout-footer class="layout-footer">
+        <!-- <vxe-layout-footer class="layout-footer">
           <LayoutFooter />
-        </vxe-layout-footer>
+        </vxe-layout-footer> -->
       </vxe-layout-container>
     </vxe-layout-container>
     <!-- <vxe-layout-footer class="layout-footer">
@@ -53,7 +53,7 @@ import { useRoute } from 'vue-router'
 import XEUtils from 'xe-utils'
 import LayoutHeader from './header.vue'
 import LayoutAside from './aside.vue'
-import LayoutFooter from './footer.vue'
+// import LayoutFooter from './footer.vue'
 import { usePlatform } from '@/utils/platform'
 import { useGlobalStore } from '@/stores/modules'
 import { navConfigList } from '@/interface/menu'

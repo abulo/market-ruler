@@ -1,13 +1,7 @@
 <template>
   <div class="page-header p-1">
-    <div class="header-left">
-      <!-- <a class="logo">
-        <img src="/wails.png">
-        <span class="title">logo</span>
-      </a> -->
-      <vxe-link>中等尺寸</vxe-link>
-    </div>
-    <div class="header-middle">ddd</div>
+    <div class="header-left">Market Ruler</div>
+    <div class="header-middle"></div>
     <div class="header-right">
       <vxe-color-picker
         v-model="currPrimaryColor"

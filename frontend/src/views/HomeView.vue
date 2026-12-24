@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import HelloWorld from '@/components/HelloWorld.vue'
 import { useCounterStore } from '@/stores/counter'
 
 const counter = useCounterStore()
@@ -7,7 +6,6 @@ const counter = useCounterStore()
 
 <template>
   <div class="flex flex-1 flex-col">
-    <HelloWorld>
       <section
         class="mt-6 w-full self-start rounded-[14px] border border-white/10 bg-white/4 p-4 text-fg backdrop-blur-sm"
       >
@@ -40,6 +38,5 @@ const counter = useCounterStore()
           </button>
         </div>
       </section>
-    </HelloWorld>
   </div>
 </template>
